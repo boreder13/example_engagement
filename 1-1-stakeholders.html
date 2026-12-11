@@ -21,7 +21,7 @@ window.wsGC = (() => {
   hit(pre + (ref ? '/' + ref : ''), '1-1-stakeholders opened' + (ref ? ' (from ' + ref + ')' : ''), false);
   const clean = v => String(v).replace(/[^A-Za-z0-9._#+-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'link';
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
-    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
+    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/^(\.\.\/)+/, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
   return {send(path, title) { hit(pre + '/' + String(path).replace(/^\/+/, ''), title, true); }};
 })();
 </script>
