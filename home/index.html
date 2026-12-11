@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="ws-tracker">
+/* GoatCounter tracking pixel (image request, no outside script). On only as the top page on a trackHosts host over https.
+   Records the open as /workshop/home[/ref] and clicks on links as events. Sends no personal data. */
+window.wsGC = (() => {
+  const code = 'spreademo', hosts = ['github.io'], h = location.hostname;
+  let top = true; try { top = window.self === window.top; } catch (e) { top = false; }
+  const why = location.protocol !== 'https:' ? 'not served over https' : !top ? 'running inside another page'
+    : !hosts.some(x => h === x || h.endsWith('.' + x)) ? 'host not in trackHosts' : '';
+  window.fleetTrackStatus = why ? 'off: ' + why : 'on (' + h + ')';
+  if (why) return null;
+  const base = 'https://' + code + '.goatcounter.com/count', pre = '/workshop/home';
+  const hit = (path, title, ev) => { try {
+    const q = new URLSearchParams({p: path, t: title || path, rnd: Math.random().toString(36).slice(2)});
+    if (ev) q.set('e', 'true');
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = base + '?' + q;
+  } catch (e) {} };
+  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  hit(pre + (ref ? '/' + ref : ''), 'home opened' + (ref ? ' (from ' + ref + ')' : ''), false);
+  const clean = v => String(v).replace(/[^A-Za-z0-9._#+-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'link';
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/^(\.\.\/)+/, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
+  return {send(path, title) { hit(pre + '/' + String(path).replace(/^\/+/, ''), title, true); }};
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironvale Land Systems workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f1f1f);--ink:light-dark(#262626,#f5f5f5);--mute:light-dark(#5e5e5e,#b5b5b5);--card:light-dark(#f5f5f5,#2b2b2b);--line:light-dark(#d0d2d0,#444444);--or:light-dark(#fe6f47,#ff805c);--tint:light-dark(#ffe7df,#4a2a20);--body:"DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;--head:"DIN Alternate","DIN Pro",Barlow,Bahnschrift,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+.band{padding:clamp(22px,3vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-family:var(--head);margin:0;line-height:1.08;font-size:clamp(28px,3.4vw,42px);font-weight:700;max-width:32ch;text-wrap:balance}
+h1 em{font-style:normal;color:var(--or)}
+.sp-tag{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.sp-tag img{width:15px;height:17px;flex:none}
+.sp-tag span{background:var(--tint);color:var(--or);font:700 11px/1 var(--body);text-transform:uppercase;letter-spacing:.07em;padding:6px 12px;border-radius:999px}
+.lede{color:var(--mute);max-width:78ch;margin:10px 0 0}
+h2{font:600 13px/1 var(--body);text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:34px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:14px;padding:20px;color:var(--ink);text-decoration:none;border:2px solid transparent;transition:border-color .15s}
+.tile:hover,.tile:focus-visible{border-color:var(--or);outline:none}
+.tile .n{font:700 30px/1 var(--head);color:var(--or)}
+.tile b{font-size:19px}
+.tile .d{color:var(--mute);font-size:14px;flex:1}
+.tile .go{font-weight:600;font-size:14px;color:var(--or)}
+.sp-foot{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font:12px/1.4 var(--body);color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sp-foot b{font-weight:600;color:var(--ink)}
+</style>
+</head>
+<body>
+<main class="band">
+<div class="sp-tag"><img src="spread-mark.png" alt=""><span>Customer engagement blueprint</span></div>
+<h1>Ironvale Land Systems workshop: <em>which vehicle has which components fitted today</em></h1>
+<p class="lede">Ten pages, one per prompt of the brief, in the order of the session. Each page links to the next.</p>
+<h2>Task 1 · Discovery</h2><div class="grid"><a class="tile" href="../1-1-stakeholders.html"><span class="n">1.1</span><b>Stakeholder map</b><span class="d">What each Ironvale stakeholder prioritises, asks for and struggles with.</span><span class="go">Open →</span></a><a class="tile" href="../1-2-tracker-duplicates.html"><span class="n">1.2</span><b>Tracker duplicates</b><span class="d">18 tracker issues are really 8 problems, grouped by part and fault code.</span><span class="go">Open →</span></a><a class="tile" href="../1-3-open-questions.html"><span class="n">1.3</span><b>Open questions</b><span class="d">Questions for systems engineering and engineering IT, with the assumption used until answered.</span><span class="go">Open →</span></a></div><h2>Task 2 · Data</h2><div class="grid"><a class="tile" href="../2-1-data-map.html"><span class="n">2.1</span><b>Data map</b><span class="d">Five files, eight roads: Ironvale's entities, relationships and weak links.</span><span class="go">Open →</span></a><a class="tile" href="../2-2-fleet-overview.html"><span class="n">2.2</span><b>Fleet overview</b><span class="d">Which vehicle has which components fitted today, by VIN or hull number.</span><span class="go">Open →</span></a></div><h2>Task 3 · Solution and value</h2><div class="grid"><a class="tile" href="../3-1-solution-architecture.html"><span class="n">3.1</span><b>Solution architecture</b><span class="d">Every tool feeds one hub, and the ontology connects them.</span><span class="go">Open →</span></a><a class="tile" href="../3-2-business-case.html"><span class="n">3.2</span><b>Business case</b><span class="d">What the data gaps cost Ironvale across 260 vehicles, in USD.</span><span class="go">Open →</span></a></div><h2>Task 4 · Pilot</h2><div class="grid"><a class="tile" href="../4-1-pilot-plan.html"><span class="n">4.1</span><b>Pilot plan</b><span class="d">90 days from kickoff to proof against the baseline.</span><span class="go">Open →</span></a><a class="tile" href="../4-2-day1-vs-day90.html"><span class="n">4.2</span><b>Day 1 vs day 90</b><span class="d">The fleet overview as it stands on day 1, and what day 90 looks like.</span><span class="go">Open →</span></a><a class="tile" href="../4-3-pilot-risks.html"><span class="n">4.3</span><b>Pilot risks</b><span class="d">The top three risks to the pilot, and what we do about each.</span><span class="go">Open →</span></a></div>
+</main>
+<footer class="sp-foot"><span><b>M.B, Snr. Engagement Architect, Dec. 11, 2026</b> · SPREAD AI challenge</span><span>Ironvale Land Systems workshop</span><span style="flex-basis:100%">This page counts anonymous opens and clicks with GoatCounter. No personal data is collected.</span></footer>
+</body>
+</html>
