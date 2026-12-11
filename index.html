@@ -1,6 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="ws-tracker">
+/* GoatCounter tracking pixel (image request, no outside script). On only as the top page on a trackHosts host over https.
+   Records the open as /workshop/home-2-2-fleet-overview[/ref] and clicks on links as events. Sends no personal data. */
+window.wsGC = (() => {
+  const code = 'spreademo', hosts = ['github.io'], h = location.hostname;
+  let top = true; try { top = window.self === window.top; } catch (e) { top = false; }
+  const why = location.protocol !== 'https:' ? 'not served over https' : !top ? 'running inside another page'
+    : !hosts.some(x => h === x || h.endsWith('.' + x)) ? 'host not in trackHosts' : '';
+  window.fleetTrackStatus = why ? 'off: ' + why : 'on (' + h + ')';
+  if (why) return null;
+  const base = 'https://' + code + '.goatcounter.com/count', pre = '/workshop/home-2-2-fleet-overview';
+  const hit = (path, title, ev) => { try {
+    const q = new URLSearchParams({p: path, t: title || path, rnd: Math.random().toString(36).slice(2)});
+    if (ev) q.set('e', 'true');
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = base + '?' + q;
+  } catch (e) {} };
+  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  hit(pre + (ref ? '/' + ref : ''), 'home-2-2-fleet-overview opened' + (ref ? ' (from ' + ref + ')' : ''), false);
+  const clean = v => String(v).replace(/[^A-Za-z0-9._#+-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'link';
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
+  return {send(path, title) { hit(pre + '/' + String(path).replace(/^\/+/, ''), title, true); }};
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2.2 Ironvale fleet overview</title>
@@ -8,8 +33,8 @@
 <script>
 /* ===== SETTINGS: the only lines to edit ===== */
 window.FLEET_SETTINGS = {
-  goatcounter: 'spreademo',             // your GoatCounter code: the part before .goatcounter.com
-  trackHosts: ['github.io']             // also count visits on these https hosts; opening the file from an email always counts once a code is set
+  goatcounter: 'spreademo', // your GoatCounter code: the part before .goatcounter.com
+  trackHosts: ['github.io']             // count visits only on these hosts (add a custom domain here if you use one)
 };
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -196,6 +221,7 @@ h1{font-weight:700}
 <body>
 <div class="wrap">
   <div class="sp-tag"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAABMCAYAAADZXmGYAAADHUlEQVR42u2av2tUQRDHZ+ZtjChBC0EjYqMkSFAQtLEyyb3T2GsTkFgF1NyFVDYGtRe9HAqmUrCKf4BcopjGzkAE0ViKEixMI2picrtjYQR/RO5H3ry3P27qu9vdz31nZmd2ECy1tdF8HxkeJqRzhvlWNDE9JrkeZn1gvpg7BG3R65ofXKwofARaah8qi8PrkXiRiDob+tKegU6Axx+cB8HF090AvGCrKyr5fz//mQg7ABhsNiUHILdAFHWDI6Zk3OAUg2OmQgfwyygRAADkMoREFKEL+feAuA8cNxWqKyTmGj5BaBqEbxCaAuEjhIZB+AqhIRA+Q6gbhCnkNXhuNdMnD53cCojkO4jaB9zRvgwBGIUcF+oCwcX+IzZtFMty3akailAvsz68YTMFy3onlirivdUNg6UZiT9mcXA2ZpbKM73WZA0k2p3qLkqVCAGMVTHCFOOv6Umfy1iqYNYQNlQEAm1LJfil4PdNK0IXcg9DhPAPCMJoMEQITfcjfIPwBwjpW6TNEFJThO0QUgFhtJ50odbAdbc4DwAPQlXD74oQgQBr3ztcqT5FX8Px7uwXsbokyeDOJicWIxj4hRMQfhZXT8RAUGn6ODhkxNd6tkDLgGBp75UWBgBixPHE7w5GvxKLD5f6u0RAIGKU/I/qIbk8p97KuAbr4cTT5sSzOddcA13arB6JrxPRuMBPDzoFQqpCxlLFnac8PRrfdL4MTya90VjwIESbRqt8zIlgaYr5VQRsE8sW620CZbUSCn0nQBCCE65RLfSeAWx7LrrI8qftqfQjmr8v5N8R4n7xS9Tk3DdrQaQ1k2EY5q28WerL8VWK6EZqV+q/eqmZK6JajM9GQFOpqk7zGytqDR442A5dB1YyK7A26Kwrn/y+vs3w4UyqT9sG0v73zuL9/GQ9EMICYcwFL6rPTauhPHM/eBD1vL9SC0IAIBp5iacWBI9BNDOTQS0IHoLYzHQOtSD4AmKl2pPEnJYKWQXOg5CY1HPKNYyp3pMaV3RDEYaLWJ6ekFxCheYC7oCoVnfhnadLaS+bPQg0R/H2zHzW2/gBRE/+Mh1UWMkAAAAASUVORK5CYII=" alt=""><span>2.2 · Fleet overview</span></div>
+<!--task-prompt--><style>.tp{margin:0 0 18px;padding:10px 14px;border-left:4px solid #fe6f47;background:rgba(254,111,71,.08);border-radius:0 10px 10px 0;max-width:110ch;font-size:15px;line-height:1.45;color:inherit}.tp .tp-k{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#7a7a7a;margin-bottom:3px}</style><div class="tp"><span class="tp-k">Task 2 · The data, and the first answer · prompt 2.2</span><b>Answer one stakeholder question with the data.</b> Pick one question from the interviews and answer it with real numbers from the files. Build something small that shows the answer: a spreadsheet, a notebook, a vibe-coded page, whatever is quickest for you. We care about whether the numbers are right and how you explain them, not about polish. You don&#x27;t need a database or an importer.</div><!--/task-prompt-->
   <div class="bar">
     <div class="src" id="src">Loading data…</div>
     <div class="btns">
@@ -319,31 +345,9 @@ const DATA_FILE = 'fleet-data.json';
 const LS_KEY = 'ironvale-fleet-import-v1';
 // ---------- usage tracking (GoatCounter) ----------
 // Counts page opens, plus events for vehicle opens, filters, search, imports and exports.
-// Works when the file is opened straight from an email attachment (file://) or from a trackHosts site over https.
-// Uses GoatCounter's tracking pixel (an image request), so no outside script runs. Stays off until a real code
-// is set, and inside another page (so never inside Claude). Sends no personal data: only the page or event name.
-const GC = (() => {
-  const st = window.FLEET_SETTINGS || {}, code = String(st.goatcounter || '').trim().toLowerCase(), hosts = st.trackHosts || [];
-  const h = location.hostname, isFile = location.protocol === 'file:';
-  let top = true; try { top = window.self === window.top; } catch (e) { top = false; }
-  const why = !/^[a-z0-9-]+$/.test(code) || code === 'your-goatcounter-code' ? 'no GoatCounter code set'
-    : !top ? 'running inside another page'
-    : isFile ? ''
-    : location.protocol !== 'https:' ? 'not a local file and not served over https'
-    : hosts.length && !hosts.some(x => h === x || h.endsWith('.' + x)) ? 'host not in trackHosts'
-    : '';
-  window.fleetTrackStatus = why ? 'off: ' + why : 'on (' + (isFile ? 'local file' : h) + ')';
-  if (why) return null;
-  const base = `https://${code}.goatcounter.com/count`, src = isFile ? 'file' : 'web';
-  const hit = (path, title, event) => { try {
-    const q = new URLSearchParams({p: path, t: title || path, rnd: Math.random().toString(36).slice(2)});
-    if (event) q.set('e', 'true');
-    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = `${base}?${q}`;
-  } catch (e) {} };
-  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
-  hit(`/pre-read-build/${src}${ref ? '/' + ref : ''}`, 'Pre-read build opened (' + src + (ref ? ', from ' + ref : '') + ')', false);
-  return {send(path, title){ hit(path, title, true); }};
-})();
+// Stays off unless a real code is set AND the page is served over https on a trackHosts host
+// as the top-level page, so it never runs inside Claude, from a local file or on localhost.
+const GC = window.wsGC || null;
 const toPath = (ev, p = {}) => {
   const clean = v => String(v === '' ? 'all' : v).replace(/[^A-Za-z0-9._+-]+/g, '-').slice(0, 60);
   if (ev === 'vehicle_open') return `vehicle/${clean(p.hull_no)}`;
@@ -905,7 +909,8 @@ $('vt').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-
 })();
 }
 </script>
-<nav class="tnav" aria-label="Workshop pages"><span>← 2.1 Data map</span><span>Next: 3.1 Solution architecture →</span></nav>
+<nav class="tnav" aria-label="Workshop pages"><a href="2-1-data-map.html">← 2.1 Data map</a><a href="3-1-solution-architecture.html">Next: 3.1 Solution architecture →</a></nav>
 <footer class="sp-foot"><span><b>M.B, Snr. Engagement Architect, Dec. 11, 2026</b> · SPREAD AI challenge</span><span>Ironvale Land Systems workshop</span><span style="flex-basis:100%">This page counts anonymous opens and clicks with GoatCounter. No personal data is collected.</span></footer>
+<!--jump-nav--><div id="jp" aria-label="Jump to any workshop page"><button id="jp-tab" type="button" title="Jump to any page">JUMP <b>≡</b></button><div id="jp-pane"><button id="jp-x" type="button" aria-label="Close">×</button><h6>Task 1 · 15 min</h6><a href="1-1-stakeholders.html">1.1 Stakeholders</a><a href="1-2-tracker-duplicates.html">1.2 Tracker duplicates</a><a href="1-3-open-questions.html">1.3 Open questions</a><h6>Task 2 · 20 min</h6><a href="2-1-data-map.html">2.1 Data map</a><a class="cur" href="#" data-top="1">2.2 Fleet overview</a><a class="sub" href="#overview">Question and cost</a><a class="sub" href="#faults">Fault codes</a><a class="sub" href="#mapper">Parts mapper</a><h6>Task 3 · 20 min</h6><a href="3-1-solution-architecture.html">3.1 Solution architecture</a><a href="3-2-business-case.html">3.2 Business case</a><h6>Task 4 · 15 min</h6><a href="4-1-pilot-plan.html">4.1 Pilot plan</a><a href="4-2-day1-vs-day90.html">4.2 Day 1 vs day 90</a><a href="4-3-pilot-risks.html">4.3 Pilot risks</a></div></div><style>#jp{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:2147483000;font:14px/1.35 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;color:#262626}#jp-tab{writing-mode:vertical-rl;transform:rotate(180deg);background:#262626;color:#fff;border:0;border-radius:0 8px 8px 0;padding:12px 6px;cursor:pointer;font:600 12px/1 inherit;letter-spacing:.08em;opacity:.55}#jp-tab:hover,#jp.open #jp-tab{opacity:1}#jp-tab b{color:#fe6f47}#jp-pane{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);width:236px;max-height:92vh;overflow:auto;background:#fff;border:1px solid #d0d2d0;border-left:4px solid #fe6f47;border-radius:0 12px 12px 0;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 12px}#jp.open #jp-pane{display:block}#jp.open #jp-tab{display:none}#jp h6{margin:10px 0 3px;font:700 11px/1.2 inherit;text-transform:uppercase;letter-spacing:.06em;color:#7a7a7a}#jp h6:first-of-type{margin-top:2px}#jp a{display:block;padding:4px 8px;border-radius:6px;color:#262626;text-decoration:none}#jp a:hover{background:#f2f2f0}#jp a.cur{background:#fe6f47;color:#fff;font-weight:700}#jp a.sub{padding-left:22px;font-size:13px;color:#555}#jp a.sub:before{content:"↳ ";color:#fe6f47}#jp-x{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:#7a7a7a}@media print{#jp{display:none}}</style><script>(function(){var j=document.getElementById('jp');document.getElementById('jp-tab').onclick=function(){j.classList.add('open')};document.getElementById('jp-x').onclick=function(){j.classList.remove('open')};j.querySelectorAll('#jp-pane a').forEach(function(a){a.addEventListener('click',function(e){if(a.dataset.top){e.preventDefault();window.scrollTo(0,0)}j.classList.remove('open')})});document.addEventListener('keydown',function(e){if(e.key==='Escape')j.classList.remove('open')});document.addEventListener('click',function(e){if(!j.contains(e.target))j.classList.remove('open')})})();</script><!--/jump-nav-->
 </body>
 </html>

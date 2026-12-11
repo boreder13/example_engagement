@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="ws-tracker">
+/* GoatCounter tracking pixel (image request, no outside script). On only as the top page on a trackHosts host over https.
+   Records the open as /workshop/3-1-solution-architecture[/ref] and clicks on links as events. Sends no personal data. */
+window.wsGC = (() => {
+  const code = 'spreademo', hosts = ['github.io'], h = location.hostname;
+  let top = true; try { top = window.self === window.top; } catch (e) { top = false; }
+  const why = location.protocol !== 'https:' ? 'not served over https' : !top ? 'running inside another page'
+    : !hosts.some(x => h === x || h.endsWith('.' + x)) ? 'host not in trackHosts' : '';
+  window.fleetTrackStatus = why ? 'off: ' + why : 'on (' + h + ')';
+  if (why) return null;
+  const base = 'https://' + code + '.goatcounter.com/count', pre = '/workshop/3-1-solution-architecture';
+  const hit = (path, title, ev) => { try {
+    const q = new URLSearchParams({p: path, t: title || path, rnd: Math.random().toString(36).slice(2)});
+    if (ev) q.set('e', 'true');
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = base + '?' + q;
+  } catch (e) {} };
+  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  hit(pre + (ref ? '/' + ref : ''), '3-1-solution-architecture opened' + (ref ? ' (from ' + ref + ')' : ''), false);
+  const clean = v => String(v).replace(/[^A-Za-z0-9._#+-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'link';
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
+  return {send(path, title) { hit(pre + '/' + String(path).replace(/^\/+/, ''), title, true); }};
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3.1 Solution architecture</title>
+<meta name="claude:search" content="Solution architecture sketch for an armoured-vehicle fleet: engineering tools on the left and operations sources on the right converge through one entry each into a central hub wrapped in an ontology ring. Double-click the ring to open the unified language and AI mapper; the hub tiles open the fleet dashboard, the duplicate-issue view, a VIN and hull number vehicle lookup and a part cost and lead time form. White page, grey cards and SPREAD orange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an architect's whiteboard sketch made clean, for presenting live to an engineering and value panel.
+   IDEA: a hub diagram; sources converge through two entry points into the hub; the ontology is the ring around it.
+   PICTURE: the hub diagram itself, large; double-click the ring zooms into the ontology (concept graph + AI mapper).
+   COLOUR and TYPE: SPREAD theme: white ground, #262626 ink, #F5F5F5 cards, orange #FE6F47 for the ring and the one thing to remember; DIN (Barlow fallback).
+   LAYOUT: title, diagram full width, then the two working hub entries side by side, footer with byline. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f1f1f);--ink:light-dark(#262626,#f5f5f5);--mute:light-dark(#5e5e5e,#b5b5b5);--card:light-dark(#f5f5f5,#2b2b2b);--line:light-dark(#d0d2d0,#444444);--or:light-dark(#fe6f47,#ff805c);--tint:light-dark(#ffe7df,#4a2a20);--deep:light-dark(#c2492a,#ffab92);--head:"DIN Alternate","DIN Pro",Barlow,Bahnschrift,system-ui,sans-serif;--body:"DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px);max-width:1560px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(26px,3vw,38px);font-weight:700;max-width:34ch}
+h2{font-size:clamp(22px,2.4vw,28px);font-weight:700}
+.hl{color:var(--or);font-style:normal}
+.sp-tag{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.sp-tag img{width:15px;height:17px;flex:none}
+.sp-tag span{background:var(--tint);color:var(--or);font:700 11px/1 var(--body);text-transform:uppercase;letter-spacing:.07em;padding:6px 12px;border-radius:999px}
+.lede{color:var(--mute);max-width:90ch;margin:10px 0 0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.btn{font:600 15px/1 var(--body);min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.pri{background:var(--or);border-color:var(--or);color:#fff}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.stage{background:var(--card);border-radius:18px;margin-top:18px;padding:6px;position:relative}
+#hub svg{display:block;width:100%;height:auto}
+.src rect{fill:var(--bg);stroke:var(--line)}
+.src .n{font:700 16px var(--body);fill:var(--ink)}.src .s{font:13px var(--body);fill:var(--mute)}
+.src.file .s{fill:var(--deep)}
+.flow{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 6;opacity:.55;animation:run 1.6s linear infinite}
+@keyframes run{to{stroke-dashoffset:-22}}
+.entry rect{fill:var(--ink)}.entry text{font:700 14px var(--body);fill:var(--bg)}
+.ring{cursor:zoom-in}.ring .band2{fill:var(--tint);stroke:var(--or);stroke-width:2}
+.ring:hover .band2,.ring:focus .band2{stroke-width:4}
+.ring text{font:700 15px var(--body);fill:var(--deep)}
+.host .slab{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}.host .opt{fill:var(--card);stroke:var(--line)}.host .hk{font:700 16px var(--body);fill:var(--ink)}.host .hs{font:13px var(--body);fill:var(--mute)}.host .ho{font:700 15px var(--body);fill:var(--ink)}
+.auth .band3{fill:var(--ink)}.auth text{font:700 14px var(--body);fill:var(--bg)}
+.core{fill:var(--bg)}
+.tile rect{fill:var(--card);stroke:var(--line);transition:stroke .15s}
+.tile{cursor:pointer}.tile:hover rect,.tile:focus rect{stroke:var(--or);stroke-width:2}
+.tile .k{font:700 12px var(--body);fill:var(--or)}.tile .n{font:700 16px var(--body);fill:var(--ink)}.tile .s{font:12.5px var(--body);fill:var(--mute)}
+.tile .ic{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hint{font:13px var(--body);fill:var(--mute)}
+#hub.zoom .fade{opacity:0;transition:opacity .35s}
+.fade{transition:opacity .35s}
+#onto,.view{display:none;padding:10px 6px 6px}
+#onto.on,.view.on{display:block;animation:pop .35s ease-out}
+#hub.zoomapp #left,#hub.zoomapp #right,#hub.zoomapp .hint{opacity:0}
+.view .note{color:var(--mute);font-size:15.5px;margin:0 0 20px;max-width:70ch}
+.view .inner{padding:clamp(8px,1.5vw,18px)}
+@keyframes pop{from{opacity:0;transform:scale(.97)}}
+.otop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ogrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}
+.pane{background:var(--bg);border-radius:14px;padding:16px}
+.pane h3{font-size:19px;margin-bottom:4px}.pane p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.fig{position:relative;aspect-ratio:680/470}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.edge{stroke:var(--line);stroke-width:2}.edge.dash{stroke-dasharray:6 6}.edge.on{stroke:var(--or);marker-end:url(#ahon)}
+.elab{font:12.5px var(--body);fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.node{cursor:pointer}.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}.node text{font:700 15px var(--body);fill:var(--ink)}.node .s{font:500 12px var(--body);fill:var(--mute)}
+.node.hub rect{fill:var(--tint);stroke:var(--or)}.node.dash rect{stroke-dasharray:5 4;fill:var(--bg)}
+.node.on rect{stroke:var(--or);stroke-width:3}
+.words{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.words span{background:var(--card);border-radius:999px;padding:5px 12px;font-size:13.5px}
+.words b{color:var(--deep)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+code{font:600 13px/1.3 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.map code{white-space:nowrap}.map tr{transition:background .2s,opacity .2s}.map tr.dim{opacity:.3}.map tr.on{background:var(--tint)}
+.arrow{color:var(--or);font-weight:700}
+.mapwrap{max-height:430px;overflow:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:0}
+.card{background:var(--card);border-radius:18px;padding:20px;scroll-margin-top:20px;transition:box-shadow .3s}
+.card.flash{box-shadow:0 0 0 3px var(--or)}
+.card h2{margin:4px 0 6px}.card .note{color:var(--mute);font-size:14px;margin:0 0 14px}
+.k2{font:700 12px var(--body);color:var(--or)}
+.mock{display:inline-block;background:var(--tint);color:var(--deep);font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px;margin-left:6px;vertical-align:2px}
+input,select{font:16px var(--body);min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label{font-size:13.5px;color:var(--mute);display:block;margin:0 0 4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.seg button{font:600 14px var(--body);min-height:40px;padding:0 14px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.trk{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:12px;margin-top:12px}
+.list{background:var(--bg);border-radius:12px;max-height:440px;overflow:auto}
+.list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:9px 12px;cursor:pointer;font:inherit}
+.list button.on{background:var(--tint)}.list button:hover{background:var(--card)}
+.id1{font-weight:700;font-size:15px;display:block;font-variant-numeric:tabular-nums}.id2{font-size:12.5px;color:var(--mute);display:block}
+.mod{color:var(--or);font-weight:700}
+.det{background:var(--bg);border-radius:12px;padding:14px}
+.det .big{font:700 22px var(--head);display:block}.det .sm{font-size:14px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;font-size:14px;margin:10px 0}
+.facts b{font-weight:600}
+.warn{background:var(--tint);border-radius:10px;padding:9px 12px;font-size:14px;margin:8px 0}
+tr.chg td{color:var(--deep);font-weight:600}
+.frm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.frm .full{grid-column:1/-1}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 10px}
+.res div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.res small{display:block;color:var(--mute);font-size:13px}
+.res strong{font:700 clamp(22px,2.6vw,30px)/1.1 var(--head);white-space:nowrap;font-variant-numeric:tabular-nums}
+.res .main strong{color:var(--or)}
+.sub{font-size:14px;color:var(--mute);margin:6px 0 0}
+.link{color:var(--ink);font-weight:600;text-underline-offset:3px;text-decoration-color:var(--or)}
+.nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;margin-top:22px}
+.sp-foot{max-width:1560px;margin:0 auto;padding:18px max(5vw,16px) 28px;font:12px/1.4 var(--body);color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sp-foot b{font-weight:600;color:var(--ink)}
+@media(max-width:900px){.two,.ogrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.trk,.frm,.res{grid-template-columns:minmax(0,1fr)}.mapwrap{max-height:none}}
+
+/* roomier hub entry panels: one per row */
+.two{grid-template-columns:minmax(0,1fr);gap:28px}
+.card{padding:clamp(20px,3vw,36px)}
+.card .note{font-size:15.5px;margin:0 0 20px;max-width:70ch}
+.trk{grid-template-columns:minmax(0,.75fr) minmax(0,1.5fr);gap:20px;margin-top:18px}
+.list{max-height:none;position:relative;min-height:320px}#vl{position:absolute;inset:0;overflow:auto}.list button{padding:12px 16px}
+.det{padding:22px 24px}.det .big{font-size:28px}
+.facts{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 20px;margin:16px 0}
+.facts span{background:var(--card);border-radius:10px;padding:8px 12px}
+.facts span b{display:block}
+.det td,.det th{padding:9px 10px}
+.frm{grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,1fr);gap:16px}
+.frm .full{grid-column:auto}
+.res{gap:16px;margin:24px 0 16px}.res div{padding:18px 20px}
+.res strong{font-size:clamp(26px,3.4vw,40px)}
+@media(max-width:900px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.frm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.frm .full{grid-column:1/-1}}
+@media(max-width:600px){.trk,.frm,.res{grid-template-columns:minmax(0,1fr)}.list{height:380px}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}#onto.on,.view.on{animation:none}.fade{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="sp-tag"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAABMCAYAAADZXmGYAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmZmMjdlNTUxLWUwNTctNDkwNy1hNDU4LWMyZmM2MzVlYjM0NQAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNouyaasfZeIL7LnCgCeFlVwgAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6ODMyOTU2YTktOWQ1NS00MmIyLWE5MGItYmIwZTg4NGRiNWQ0bHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaOiU1q3kKuODND3ZtZYrprMAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIAw3LCIqAuP/jhYqMv0ga6ENIqZLzv8m0otodguT5l74pGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2g+aIcKXE0SAE49gA0WwNpMAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggkiygJns765U1x+ODrhiUKHmpf2rkxOKvSK8HNbiq1NhkbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTpmZjI3ZTU1MS1lMDU3LTQ5MDctYTQ1OC1jMmZjNjM1ZWIzNDUvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDoyMTZlNjY5NC04NWU2LTRmODQtYjM1ZC1hMmJjMDIzODNlYjNyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggDDcsIioC4/+OFioy/SBroQ0ipkvO/ybSi2h2C5PmXviiY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIKx1zz0ph3aBoJNBVl3gKaXRAzyBYkz5p4B3DB0MoW2TomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIJ6qMYImS64SK2pImBw04P2XNT46gmEx6kYDC5Ce2taDdGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2WEDPZkhoF0YsXltGDagRuHtWVlvMH0Rt/1eNOA/z09ygWP2vT74K+nbfr6xCsoUQSQV8kLrHdp9ecyKJ0Cvcv8wMkCuYpgAAAx1JREFUeNrtmr9rVEEQx2fmbYwoQQtBI2KjJEhQELSxMsm909hrE5BYBdTchVQ2BrUXvRwKplKwin+AXKKYxs5ABNFYihIsTCNqYnK7Y2EEf0TuR968tz9u6rvb3c99Z2ZndhAstbXRfB8ZHiakc4b5VjQxPSa5HmZ9YL6YOwRt0euaH1ysKHwEWmofKovD65F4kYg6G/rSnoFOgMcfnAfBxdPdALxgqysq+X8//5kIOwAYbDYlByC3QBR1gyOmZNzgFINjpkIH8MsoEQAA5DKERBShC/n3gLgPHDcVqisk5ho+QWgahG8QmgLhI4SGQfgKoSEQPkOoG4Qp5DV4bjXTJw+d3AqI5DuI2gfc0b4MARiFHBfqAsHF/iM2bRTLct2pGopQL7M+vGEzBct6J5Yq4r3VDYOlGYk/ZnFwNmaWyjO91mQNJNqd6i5KlQgBjFUxwhTjr+lJn8tYqmDWEDZUBAJtSyX4peD3TStCF3IPQ4TwDwjCaDBECE33I3yD8AcI6VukzRBSU4TtEFIBYbSedKHWwHW3OA8AD0JVw++KEIEAa987XKk+RV/D8e7sF7G6JMngziYnFiMY+IUTEH4WV0/EQFBp+jg4ZMTXerZAy4Bgae+VFgYAYsTxxO8ORr8Siw+X+rtEQCBilPyP6iG5PKfeyrgG6+HE0+bEsznXXANd2qweia8T0bjATw86BUKqQsZSxZ2nPD0a33S+DE8mvdFY8CBEm0arfMyJYGmK+VUEbBPLFuttAmW1Egp9J0AQghOuUS30ngFsey66yPKn7an0I5q/L+TfEeJ+8UvU5Nw3a0GkNZNhGOatvFnqy/FViuhGalfqv3qpmSuiWozPRkBTqapO8xsrag0eONgOXQdWMiuwNuisK5/8vr7N8OFMqk/bBtL+987i/fxkPRDCAmHMBS+qz02roTxzP3gQ9by/UgtCACAaeYmnFgSPQTQzk0EtCB6C2Mx0DrUg+AJipdqTxJyWClkFzoOQmNRzyjWMqd6TGld0QxGGi1ienpBcQoXmAu6AqFZ34Z2nS2kvmz0INEfx9sx81tv4AURP/jIdVFjJAAAAAElFTkSuQmCC" alt=""><span>3.1 · Solution architecture</span></div>
+<!--task-prompt--><style>.tp{margin:0 0 18px;padding:10px 14px;border-left:4px solid #fe6f47;background:rgba(254,111,71,.08);border-radius:0 10px 10px 0;max-width:110ch;font-size:15px;line-height:1.45;color:inherit}.tp .tp-k{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#7a7a7a;margin-bottom:3px}</style><div class="tp"><span class="tp-k">Task 3 · Solution and value · prompt 3.1</span><b>Architecture.</b> How would this run at Ironvale with SPREAD? A sketch is enough.</div><!--/task-prompt-->
+  <div class="top">
+    <div>
+      <h1>Every tool feeds one hub, and the ontology makes them <em class="hl">speak one language</em></h1>
+      <p class="lede">Engineering tools enter from the left, operations and the customer from the right, each through a single entry. Nothing is migrated: SPREAD reads each source where it lives. Double-click the orange ring to open the ontology. Click an app in the hub to open it.</p>
+      <p class="uc" style="margin:12px 0 0;max-width:90ch;font-size:15px"><b>Main use case:</b> accurate vehicle representation, which vehicle has which components fitted today. <b>Four sub-use cases in the hub:</b> 1 Fleet overview and parts mapper (Task 2.2) · 2 Tracker duplicates (Task 1.2) · 3 Vehicle tracker · 4 Part cost and lead time.</p>
+    </div>
+    <button class="btn pri" id="openO" type="button">Open the ontology</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div id="hub">
+    <svg id="hs" viewBox="0 40 1240 690" role="img" aria-label="Hub diagram: sources on both sides converge into one entry each, feeding a hub wrapped in the ontology ring">
+      <defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+      <g class="fade" id="left"></g>
+      <g class="fade" id="right"></g>
+      <g class="auth" aria-label="Authentication layer">
+        <circle class="band3" cx="620" cy="330" r="278"/>
+        <path id="arcT2" d="M359 330 A261 261 0 0 1 881 330" fill="none"/>
+        <path id="arcB2" d="M359 330 A261 261 0 0 0 881 330" fill="none"/>
+        <text dy="5"><textPath href="#arcT2" startOffset="50%" text-anchor="middle">Authentication: single sign-on, role-based access per user and site</textPath></text>
+        <text dy="5"><textPath href="#arcB2" startOffset="50%" text-anchor="middle">Customer and vendor access only by grant</textPath></text>
+      </g>
+      <g class="ring" id="ring" tabindex="0" role="button" aria-label="Ontology ring. Double-click or press Enter to open">
+        <circle class="band2" cx="620" cy="330" r="244"/>
+        <path id="arcT" d="M398 330 A222 222 0 0 1 842 330" fill="none"/>
+        <path id="arcB" d="M398 330 A222 222 0 0 0 842 330" fill="none"/>
+        <text dy="5"><textPath href="#arcT" startOffset="50%" text-anchor="middle">Ontology: one language for every source</textPath></text>
+        <text dy="5"><textPath href="#arcB" startOffset="50%" text-anchor="middle">AI mapper · double-click to open</textPath></text>
+      </g>
+      <circle class="core" cx="620" cy="330" r="200"/>
+      <g class="fade" id="tiles"></g>
+      <g class="host fade" aria-label="Hosting layer">
+        <rect class="slab" x="16" y="622" width="1208" height="72" rx="14"/>
+        <text class="hk" x="40" y="652">Runs on</text><text class="hs" x="40" y="674">one environment, chosen by Ironvale</text>
+        <rect class="opt" x="300" y="634" width="360" height="48" rx="10"/><text class="ho" x="480" y="664" text-anchor="middle">Private cloud on a commercial provider</text>
+        <text class="hs" x="685" y="663" text-anchor="middle">or</text>
+        <rect class="opt" x="710" y="634" width="330" height="48" rx="10"/><text class="ho" x="875" y="664" text-anchor="middle">On-prem and air-gapped* at Ironvale</text>
+        <text class="hs" x="1200" y="652" text-anchor="end">each nation's data</text><text class="hs" x="1200" y="672" text-anchor="end">kept apart (Site-003)</text>
+      </g>
+      <text class="hint fade" x="620" y="718" text-anchor="middle">Dashed arrows = data flowing in. Orange file names = sources we already hold as CSV exports. Dark ring = who may see what. Bottom layer = where it all runs.</text>
+    </svg>
+    </div>
+    <div id="onto">
+      <div class="otop">
+        <div><span class="k2">The ontology, opened</span><h2>One word for one thing, across every file</h2></div>
+        <button class="btn back" type="button">← Back to the hub</button>
+      </div>
+      <div class="ogrid">
+        <div class="pane">
+          <h3>Unified language</h3>
+          <p>The things every source talks about, and the relationships between them; arrows show which way the relationship points (Part → used by → Vehicle). Click a term to see which fields the mapper links to it. Dashed = arrives with a source not in the pack.</p>
+          <div class="fig"><svg id="og" viewBox="0 0 680 470" role="img" aria-label="Concept graph of the ontology"></svg></div>
+          <div class="words" id="words"></div>
+        </div>
+        <div class="pane">
+          <h3>AI mapper</h3>
+          <p>Each source field is matched to one ontology term, with the evidence for the match. Counts are checked against the pack files.</p>
+          <div class="mapwrap"><table class="map"><thead><tr><th>Source field</th><th></th><th>Ontology term</th><th>Evidence</th></tr></thead><tbody id="mp"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+    <div class="view" id="tracker"><div class="inner">
+      <div class="otop"><div><span class="k2">App in the hub</span><h2>Vehicle tracker</h2></div><button class="btn back" type="button">← Back to the hub</button></div>
+      <p class="note">Find a vehicle by VIN or hull number and see what is fitted today: vehicles.csv as built, plus field_changes.csv.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input id="q" type="search" placeholder="Search VIN or hull number" style="flex:1 1 200px" aria-label="Search VIN or hull number">
+        <div class="seg" role="group" aria-label="List by"><button type="button" data-by="vin" class="on">By VIN</button><button type="button" data-by="hull">By hull number</button></div>
+      </div>
+      <div class="trk"><div class="list"><div id="vl"></div></div><div class="det" id="vd"></div></div>
+        </div></div>
+    <div class="view" id="cost"><div class="inner">
+      <div class="otop"><div><span class="k2">App in the hub</span><h2>Part cost and lead time</h2></div><button class="btn back" type="button">← Back to the hub</button></div>
+      <p class="note">Price, supplier and lead time come only from engineering_bom.csv. Pick a part and a quantity.</p>
+      <form class="frm" id="cf">
+        <div class="full"><label for="pp">Part</label><select id="pp"></select></div>
+        <div><label for="qty">Quantity</label><input id="qty" type="number" min="1" max="999" value="1" inputmode="numeric"></div>
+        <div><label for="od">Order date</label><input id="od" type="date"></div>
+      </form>
+      <div class="res">
+        <div class="main"><small>Total cost</small><strong id="rT">–</strong></div>
+        <div><small>Lead time</small><strong id="rL">–</strong></div>
+        <div><small>Earliest arrival</small><strong id="rA">–</strong></div>
+      </div>
+      <p class="sub" id="rS"></p>
+      <p class="sub" id="rN"></p>
+      <p class="sub">Not in engineering_bom.csv, so not here: consumables such as the CBRN filter set (Sven quotes three weeks), freight and fitting labour.</p>
+        </div></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="nav"><a class="link" href="2-2-fleet-overview.html">← 2.2 Ironvale fleet overview</a><a class="link" href="3-2-business-case.html">Next: 3.2 Business case →</a></div>
+</section>
+<footer class="sp-foot"><span><b>M.B, Snr. Engagement Architect, Dec. 11, 2026</b> · SPREAD AI challenge</span><span>Ironvale Land Systems workshop</span><span style="flex-basis:100%">This page counts anonymous opens and clicks with GoatCounter. No personal data is collected.</span></footer>
+
+<script>
+{
+const DATA = {"vehicles":[{"h":"IV26-2023-001","v":"IV2623001AV2023","t":"IV-26","c":"IV-26-STD","s":"Site-001","d":"2023-04-07","km":"11234","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2023-002","v":"IV2623002AV2023","t":"IV-26","c":"IV-26-RC","s":"Site-002","d":"2023-08-16","km":"6866","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2023-003","v":"IV2623003AV2023","t":"IV-26","c":"IV-26-STD","s":"Site-003","d":"2023-12-05","km":"5736","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2024-001","v":"IV2624001AV2024","t":"IV-26","c":"IV-26-RC","s":"Site-001","d":"2024-05-03","km":"4909","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2024-002","v":"IV2624002AV2024","t":"IV-26","c":"IV-26-STD","s":"Site-002","d":"2024-09-11","km":"6723","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2025-001","v":"IV2625001AV2025","t":"IV-26","c":"IV-26-RC","s":"Site-003","d":"2025-02-11","km":"5255","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2025-002","v":"IV2625002AV2025","t":"IV-26","c":"IV-26-STD","s":"Site-001","d":"2025-05-31","km":"3634","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2025-003","v":"IV2625003AV2025","t":"IV-26","c":"IV-26-RC","s":"Site-002","d":"2025-10-09","km":"3325","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2026-001","v":"IV2626001AV2026","t":"IV-26","c":"IV-26-RC","s":"Site-003","d":"2026-04-16","km":"1382","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV26-2026-002","v":"IV2626002AV2026","t":"IV-26","c":"IV-26-RC","s":"Site-001","d":"2026-06-27","km":"730","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_BASE","IV-EMS-1000",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2022-001","v":"IV7022001AV2022","t":"IV-70","c":"IV-70-STD","s":"Site-001","d":"2022-04-01","km":"12752","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",true,"NBC_C_BASE"],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[["2023-05-26","REMOVE","IV-NBC-1000","retrofit to overpressure unit (CO per SB)"],["2023-05-26","INSTALL","IV-NBC-1001","retrofit to overpressure unit (CO per SB)"]]},{"h":"IV70-2022-002","v":"IV7022002AV2022","t":"IV-70","c":"IV-70-STD","s":"Site-002","d":"2022-07-30","km":"9493","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",true,"NBC_C_BASE"],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[["2023-09-23","REMOVE","IV-NBC-1000","retrofit to overpressure unit (CO per SB)"],["2023-09-23","INSTALL","IV-NBC-1001","retrofit to overpressure unit (CO per SB)"],["2026-09-02","REMOVE","IV-DRV-1000","panel frozen, swapped"],["2026-09-02","INSTALL","IV-DRV-1000","same PN, new unit s/n 7731-0042"]]},{"h":"IV70-2022-003","v":"IV7022003AV2022","t":"IV-70","c":"IV-70-STD","s":"Site-003","d":"2022-11-26","km":"11734","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",true,"NBC_C_BASE"],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[["2024-01-20","REMOVE","IV-NBC-1000","retrofit to overpressure unit (CO per SB)"],["2024-01-20","INSTALL","IV-NBC-1001","retrofit to overpressure unit (CO per SB)"]]},{"h":"IV70-2023-001","v":"IV7023001AV2023","t":"IV-70","c":"IV-70-STD","s":"Site-001","d":"2023-03-26","km":"6663","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2023-002","v":"IV7023002AV2023","t":"IV-70","c":"IV-70-STD","s":"Site-002","d":"2023-07-23","km":"9985","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2023-003","v":"IV7023003AV2023","t":"IV-70","c":"IV-70-STD","s":"Site-003","d":"2023-11-14","km":"7384","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2024-001","v":"IV7024001AV2024","t":"IV-70","c":"IV-70-STD","s":"Site-001","d":"2024-03-18","km":"5393","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2024-002","v":"IV7024002AV2024","t":"IV-70","c":"IV-70-STD","s":"Site-002","d":"2024-07-16","km":"6117","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2024-003","v":"IV7024003AV2024","t":"IV-70","c":"IV-70-STD","s":"Site-003","d":"2024-08-27","km":"4163","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_BASE","IV-NBC-1000",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2025-001","v":"IV7025001AV2025","t":"IV-70","c":"IV-70-C","s":"Site-001","d":"2025-03-12","km":"4818","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2025-002","v":"IV7025002AV2025","t":"IV-70","c":"IV-70-C","s":"Site-002","d":"2025-07-09","km":"4101","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2025-003","v":"IV7025003AV2025","t":"IV-70","c":"IV-70-MR","s":"Site-003","d":"2025-10-21","km":"2832","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2026-001","v":"IV7026001AV2026","t":"IV-70","c":"IV-70-C","s":"Site-001","d":"2026-03-05","km":"1295","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]},{"h":"IV70-2026-002","v":"IV7026002AV2026","t":"IV-70","c":"IV-70-MR","s":"Site-002","d":"2026-07-03","km":"886","p":[["APU","APU_C_STD","IV-APU-1000",false,""],["BAT","BAT_M_28V","IV-BAT-1000",false,""],["CHT","CHT_C_STD","IV-CHT-1000",false,""],["CSM","CSM_PRIME","IV-CSM-1000",false,""],["DRV","DRV_10IN","IV-DRV-1000",false,""],["EMS","EMS_HP","IV-EMS-1001",false,""],["FSS","FSS_C_REDUNDANT","IV-FSS-1000",false,""],["NBC","NBC_C_OVP","IV-NBC-1001",false,""],["VCM","VCM_MASTER","IV-VCM-1000",false,""]],"x":[]}],"parts":[{"pn":"IV-APU-1000","var":"APU_C_STD","fam":"APU","name":"Auxiliary Power Unit Controller","sup":"Nordwerk Elektronik AG","usd":20000,"wk":6,"cf":["IV-26-RC","IV-26-STD","IV-70-C","IV-70-MR","IV-70-STD"],"n":24},{"pn":"IV-BAT-1000","var":"BAT_M_28V","fam":"BAT","name":"Battery and Power Distribution Controller","sup":"Nordwerk Elektronik AG","usd":10500,"wk":6,"cf":["IV-26-RC","IV-26-STD","IV-70-C","IV-70-MR","IV-70-STD"],"n":24},{"pn":"IV-CHT-1000","var":"CHT_C_STD","fam":"CHT","name":"Crew Compartment Heater Controller","sup":"Nordwerk Elektronik AG","usd":4500,"wk":6,"cf":["IV-26-RC","IV-26-STD","IV-70-C","IV-70-MR","IV-70-STD"],"n":24},{"pn":"IV-CSM-1000","var":"CSM_PRIME","fam":"CSM","name":"Crew Safety Monitor","sup":"Nordwerk Elektronik AG","usd":24000,"wk":6,"cf":["IV-26-RC","IV-26-STD","IV-70-C","IV-70-MR","IV-70-STD"],"n":24},{"pn":"IV-DRV-1000","var":"DRV_10IN","fam":"DRV","name":"Driver Instrument Panel","sup":"Nordwerk Elektronik AG","usd":15500,"wk":6,"cf":["IV-26-RC","IV-26-STD","IV-70-C","IV-70-MR","IV-70-STD"],"n":24},{"pn":"IV-EMS-1000","var":"EMS_BASE","fam":"EMS","name":"Engine Management System","sup":"Rheinmark Antriebstechnik GmbH","usd":28000,"wk":6,"cf":["IV-26-RC","IV-26-STD"],"n":10},{"pn":"IV-EMS-1001","var":"EMS_HP","fam":"EMS","name":"Engine Management System","sup":"Nordwerk Elektronik AG","usd":33500,"wk":6,"cf":["IV-70-C","IV-70-MR","IV-70-STD"],"n":14},{"pn":"IV-FSS-1000","var":"FSS_C_REDUNDANT","fam":"FSS","name":"Fire Suppression System","sup":"Aurex Microsystems Ltd","usd":52000,"wk":12,"cf":["IV-26-RC","IV-26-STD","IV-70-C","IV-70-MR","IV-70-STD"],"n":24},{"pn":"IV-NBC-1000","var":"NBC_C_BASE","fam":"NBC","name":"CBRN Overpressure and Filtration Unit","sup":"Nordwerk Elektronik AG","usd":39000,"wk":10,"cf":["IV-26-STD","IV-70-STD"],"n":10},{"pn":"IV-NBC-1001","var":"NBC_C_OVP","fam":"NBC","name":"CBRN Overpressure and Filtration Unit","sup":"Nordwerk Elektronik AG","usd":58000,"wk":10,"cf":["IV-26-RC","IV-70-C","IV-70-MR"],"n":14},{"pn":"IV-VCM-1000","var":"VCM_MASTER","fam":"VCM","name":"Vehicle Master Controller","sup":"Ironvale Land Systems","usd":42000,"wk":8,"cf":["IV-26-RC","IV-26-STD","IV-70-C","IV-70-MR","IV-70-STD"],"n":24}],"mapper":[["vehicles.csv","vin","Vehicle","VIN","24 vehicles, one VIN each"],["vehicles.csv","hull_no","Vehicle","hull number","paired with the VIN on every row"],["field_changes.csv","hull_no","Vehicle","hull number","3 of 3 values found in vehicles.csv"],["readouts.csv","vin","Vehicle","VIN","24 of 24 values found in vehicles.csv"],["issues.csv","found_on_vin","Vehicle","VIN","9 of 9 values found in vehicles.csv"],["vehicles.csv","site","Site","site","3 sites"],["vehicles.csv","configuration","Configuration","configuration","5 of 5 values found in engineering_bom.csv"],["engineering_bom.csv","part_number","Part","part number","11 part numbers"],["field_changes.csv","part_number","Part","part number","3 of 3 values found in engineering_bom.csv"],["engineering_bom.csv","variant_code","Part","variant","11 variants, one per part number"],["readouts.csv","ecu_variant","Part","variant","7 of 7 values found in engineering_bom.csv"],["issues.csv","affected_variant","Part","variant","6 of 6 values found in engineering_bom.csv"],["field_changes.csv","remark","Part","serial number","free text: the AI reads \"s/n 7731-0042\" out of the remark"],["readouts.csv","fault_code","Fault code","fault code","12 codes seen at the test bays"],["issues.csv","fault_code","Fault code","fault code","6 of 8 codes also seen at the test bays"],["readouts.csv","session_id","Test readout","session","112 test-bay sessions"],["issues.csv","issue_key","Issue","issue","18 tracker issues"],["field_changes.csv","date + hull_no + part_number","Field change","change","8 rows, no ID column of its own"]]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- hub diagram ---------- */
+const L = [['RMS / ALM','requirements, tests',0],['MBSE','variant rules',0],['E-CAD / M-CAD','designs',0],['PLM','engineering_bom.csv',1]];
+const Rt = [['MES','production',0],['ERP','orders, suppliers',0],['Field changes','field_changes.csv\nvehicles.csv',1],['Field tests','readouts.csv\nissues.csv',1],['Customer input','readiness (Ingrid)',0]];
+const box = (x,y,w,h,[n,s,f]) => { const ls = s.split('\n'), H = h + (ls.length-1)*16, top = y - H/2;
+  return `<g class="src${f?' file':''}"><rect x="${x}" y="${top}" width="${w}" height="${H}" rx="12"/><text class="n" x="${x+14}" y="${top+H/2-4-(ls.length-1)*8}">${esc(n)}</text>${ls.map((l,i) => `<text class="s" x="${x+14}" y="${top+H/2+16+(i-(ls.length-1)/2)*16}">${esc(l)}</text>`).join('')}</g>`; };
+let g = '';
+L.forEach((d,i) => { const y = 135 + i*130; g += `<path class="flow" marker-end="url(#fa)" d="M176 ${y} C196 ${y},188 330,210 330"/>` + box(16,y,160,64,d); });
+g += `<path class="flow" marker-end="url(#fa)" d="M336 330 L342 330"/><g class="entry"><rect x="212" y="309" width="124" height="42" rx="21"/><text x="274" y="335" text-anchor="middle">Engineering entry</text></g>`;
+$('left').innerHTML = g; g = '';
+Rt.forEach((d,i) => { const y = 110 + i*110; g += `<path class="flow" marker-end="url(#fa)" d="M1064 ${y} C1044 ${y},1052 330,1030 330"/>` + box(1064,y,160,60,d); });
+g += `<path class="flow" marker-end="url(#fa)" d="M904 330 L898 330"/><g class="entry"><rect x="904" y="309" width="124" height="42" rx="21"/><text x="966" y="335" text-anchor="middle">Operations entry</text></g>`;
+$('right').innerHTML = g;
+const icons = {
+  dash:'<rect x="0" y="2" width="22" height="18" rx="3"/><path d="M5 15v-4M11 15V7M17 15v-6"/>',
+  dup:'<rect x="0" y="5" width="15" height="15" rx="3"/><path d="M6 2h13a3 3 0 0 1 3 3v12"/>',
+  veh:'<path d="M1 15h20M3 15l2-6h12l2 6"/><circle cx="6" cy="18" r="2"/><circle cx="16" cy="18" r="2"/><path d="M11 9V4h7"/>',
+  cost:'<circle cx="11" cy="11" r="10"/><path d="M11 5v6l4 3"/>'
+};
+const T = [
+  ['dash','Task 2.2 ↗','Fleet overview','what each vehicle is',464,212,'2-2-fleet-overview.html'],
+  ['dup','Task 1.2 ↗','Tracker duplicates','18 issues, 8 problems',626,212,'1-2-tracker-duplicates.html'],
+  ['veh','','Vehicle tracker','VIN or hull number',464,336,'#tracker'],
+  ['cost','','Cost & lead time','from PLM data',626,336,'#cost']];
+$('tiles').innerHTML = T.map(([ic,k,n,s,x,y,href]) => {
+  const ext = !href.startsWith('#');
+  const inner = `<rect x="${x}" y="${y}" width="150" height="112" rx="14"/><g class="ic" transform="translate(${x+14},${y+12})">${icons[ic]}</g><text class="k" x="${x+136}" y="${y+26}" text-anchor="end">${esc(k)}</text><text class="n" x="${x+14}" y="${y+70}">${esc(n)}</text><text class="s" x="${x+14}" y="${y+92}">${esc(s)}</text>`;
+  return ext ? `<a class="tile" href="${href}">${inner}</a>` : `<g class="tile" tabindex="0" role="button" data-go="${href.slice(1)}">${inner}</g>`;
+}).join('');
+/* ---------- views: hub, ontology and the hub apps open in place ---------- */
+const hs = $('hs'), FULL = [0,40,1240,690], R = 1240/690, fit = (cx,cy,h) => [cx-h*R/2, cy-h/2, h*R, h];
+const V2 = {ontology:{el:'onto', box:fit(620,330,500), cls:'zoom'}, tracker:{el:'tracker', box:fit(539,392,150), cls:'zoomapp'}, cost:{el:'cost', box:fit(701,392,150), cls:'zoomapp'}};
+const anim = (a, b, ms, done) => {
+  if (RM) { hs.setAttribute('viewBox', b.join(' ')); done && done(); return; }
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2*k*k : 1 - (-2*k + 2)**2 / 2;
+    hs.setAttribute('viewBox', a.map((v,i) => v + (b[i] - v) * e).join(' ')); k < 1 ? requestAnimationFrame(step) : done && done(); };
+  requestAnimationFrame(step);
+};
+let curV = null;
+const hideAll = () => Object.values(V2).forEach(v => $(v.el).classList.remove('on'));
+const openV = (name, instant) => { const v = V2[name]; if (!v || curV === name) return;
+  if (curV) { hideAll(); } curV = name; $('hub').classList.remove('zoom','zoomapp'); $('hub').classList.add(v.cls);
+  const show = () => { $('hub').style.display = 'none'; hideAll(); $(v.el).classList.add('on'); if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name); $('stage').scrollIntoView({block:'nearest'}); };
+  if (instant || $('hub').style.display === 'none') { hs.setAttribute('viewBox', FULL.join(' ')); show(); } else anim(FULL, v.box, 480, show); };
+const closeV = () => { if (!curV) return; const v = V2[curV]; curV = null; hideAll(); $('hub').style.display = '';
+  hs.setAttribute('viewBox', v.box.join(' ')); requestAnimationFrame(() => { $('hub').classList.remove('zoom','zoomapp'); anim(v.box, FULL, 480); });
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+document.querySelectorAll('.tile[data-go]').forEach(t => { t.addEventListener('click', () => openV(t.dataset.go)); t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openV(t.dataset.go); } }); });
+$('ring').addEventListener('dblclick', () => openV('ontology'));
+$('openO').addEventListener('click', () => openV('ontology'));
+$('ring').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openV('ontology'); } });
+document.querySelectorAll('.back').forEach(b => b.addEventListener('click', closeV));
+addEventListener('hashchange', () => { const h = location.hash.slice(1); V2[h] ? openV(h, true) : closeV(); });
+
+/* ---------- ontology graph + mapper ---------- */
+const N = {Requirement:[120,40,'from RMS / ALM',1],Architecture:[440,40,'from MBSE',1],Configuration:[110,150,''],Part:[560,130,'part number · variant'],Vehicle:[300,240,'VIN · hull number'],Site:[90,300,''],
+  'Field change':[380,345,''],'Test readout':[150,410,'session'],'Fault code':[370,425,''],Issue:[600,400,'']};
+const E = [['Vehicle','Architecture','realizes',0,.62],['Part','Vehicle','used by'],['Issue','Field change','results in'],['Configuration','Part','specifies'],['Vehicle','Site','based at'],['Field change','Vehicle','changes',0,.3],['Field change','Part','installs'],
+  ['Test readout','Vehicle','taken on'],['Test readout','Fault code','reports'],['Issue','Vehicle','found on',0,.42],['Issue','Part','affects'],['Issue','Fault code','about'],['Architecture','Requirement','satisfied by',1],['Architecture','Part','realized by',1],['Configuration','Requirement','derived from',1],['Configuration','Architecture','implements',1]];
+const dim = n => { const [,,s] = N[n]; return [Math.max(n.length*9.2, (s||'').length*7) + 26, s ? 46 : 32]; };
+const edgeEnd = (x1,y1,x2,y2,[w,h],pad) => { const dx = x2-x1, dy = y2-y1, k = Math.min(dx ? (w/2+pad)/Math.abs(dx) : 1e9, dy ? (h/2+pad)/Math.abs(dy) : 1e9); return [x2-dx*k, y2-dy*k]; };
+let og = `<defs>${[['ah','var(--mute)'],['ahon','var(--or)']].map(([id,c]) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:${c}"/></marker>`).join('')}</defs>`;
+og += E.map(([a,b,l,d,t=.5]) => { const [ax,ay] = N[a], [bx,by] = N[b], [x1,y1] = edgeEnd(bx,by,ax,ay,dim(a),2), [x2,y2] = edgeEnd(ax,ay,bx,by,dim(b),4);
+  return `<line class="edge${d?' dash':''}" data-a="${esc(a)}" data-b="${esc(b)}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ah)"/><text class="elab" x="${ax+(bx-ax)*t}" y="${ay+(by-ay)*t+4}" text-anchor="middle">${esc(l)}</text>`; }).join('');
+og += Object.entries(N).map(([n,[x,y,s,d]]) => { const [w,h] = dim(n), hub = n === 'Vehicle' || n === 'Part';
+  return `<g class="node${hub?' hub':''}${d?' dash':''}" data-n="${esc(n)}" tabindex="0" role="button"><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="10"/><text x="${x}" y="${y+(s?-3:5)}" text-anchor="middle">${esc(n)}</text>${s?`<text class="s" x="${x}" y="${y+14}" text-anchor="middle">${esc(s)}</text>`:''}</g>`; }).join('');
+$('og').innerHTML = og;
+$('mp').innerHTML = DATA.mapper.map(([f,c,t,a,ev]) => `<tr data-t="${esc(t)}"><td><code>${esc(f)}</code><br><code style="color:var(--deep)">${esc(c)}</code></td><td class="arrow">→</td><td><b>${esc(t)}</b><br><span style="color:var(--mute);font-size:13px">${esc(a)}</span></td><td style="font-size:13px">${esc(ev)}</td></tr>`).join('');
+const groups = {};
+DATA.mapper.forEach(([f,c,t,a]) => { const k = t + ' · ' + a; (groups[k] = groups[k] || new Set()).add(c); });
+$('words').innerHTML = Object.entries(groups).filter(([,s]) => s.size > 1).map(([k,s]) => `<span><b>${esc(k)}</b> = ${[...s].map(esc).join(' · ')}</span>`).join('');
+let sel = null;
+const pick = n => { sel = sel === n ? null : n;
+  document.querySelectorAll('#og .node').forEach(g => g.classList.toggle('on', g.dataset.n === sel));
+  document.querySelectorAll('#og .edge').forEach(l => l.classList.toggle('on', !!sel && (l.dataset.a === sel || l.dataset.b === sel)));
+  document.querySelectorAll('#mp tr').forEach(r => { r.classList.toggle('on', r.dataset.t === sel); r.classList.toggle('dim', !!sel && r.dataset.t !== sel); });
+  const first = sel && document.querySelector(`#mp tr[data-t="${CSS.escape(sel)}"]`); first && first.scrollIntoView({block:'nearest'}); };
+document.querySelectorAll('#og .node').forEach(g => { g.addEventListener('click', () => pick(g.dataset.n)); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g.dataset.n); } }); });
+
+/* ---------- vehicle tracker ---------- */
+let by = 'vin', cur = 'IV70-2022-002';
+const V = DATA.vehicles;
+const drawList = () => { const q = $('q').value.trim().toLowerCase();
+  const rows = V.filter(v => !q || v.v.toLowerCase().includes(q) || v.h.toLowerCase().includes(q)).sort((a,b) => (by === 'vin' ? a.v.localeCompare(b.v) : a.h.localeCompare(b.h)));
+  $('vl').innerHTML = rows.length ? rows.map(v => { const m = v.p.some(p => p[3]);
+    const main = by === 'vin' ? `<span class="id1">${esc(v.v)}${m?' <span class="mod">•</span>':''}</span><span class="id2">${esc(v.h)}</span>` : `<span class="id1">${esc(v.h)}${m?' <span class="mod">•</span>':''}</span><span class="id2">${esc(v.s)}</span>`;
+    return `<button type="button" data-h="${esc(v.h)}" class="${v.h === cur ? 'on' : ''}">${main}</button>`; }).join('') : '<p style="padding:12px;color:var(--mute)">No vehicle matches.</p>';
+  $('vl').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { cur = b.dataset.h; drawList(); drawDet(); })); };
+const drawDet = () => { const v = V.find(x => x.h === cur); if (!v) return; const ch = v.p.filter(p => p[3]);
+  $('vd').innerHTML = `<span class="big">${esc(v.v)}</span><span class="sm">${esc(v.h)}</span>
+  <div class="facts"><span>Type <b>${esc(v.t)}</b></span><span>Site <b>${esc(v.s)}</b></span><span>Delivered <b>${esc(v.d)}</b></span><span>Odometer <b>${esc(Number(v.km).toLocaleString('en-US'))} km</b></span><span style="grid-column:1/-1">vehicles.csv says <b style="display:inline">${esc(v.c)}</b></span></div>
+  ${ch.length ? `<div class="warn"><b>Not as built.</b> ${ch.map(p => `${esc(p[0])} changed from ${esc(p[4])} to ${esc(p[1])}`).join('; ')}. vehicles.csv still says ${esc(v.c)}.</div>` : ''}
+  <table class="stack"><thead><tr><th>Family</th><th>Fitted today</th><th>Part number</th></tr></thead><tbody>${v.p.map(p => `<tr class="${p[3]?'chg':''}"><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`).join('')}</tbody></table>
+  ${v.x.length ? `<p class="sub">Field log: ${v.x.map(x => `${esc(x[0])} ${esc(x[1].toLowerCase())} ${esc(x[2])}`).join(' · ')}</p>` : '<p class="sub">No rows in field_changes.csv.</p>'}`; };
+$('q').addEventListener('input', drawList);
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { by = b.dataset.by; document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); drawList(); }));
+drawList(); drawDet();
+
+/* ---------- cost and lead time ---------- */
+const P = DATA.parts;
+$('pp').innerHTML = P.map((p,i) => `<option value="${i}">${esc(p.pn)} · ${esc(p.var)} · ${esc(p.name)}</option>`).join('');
+$('pp').value = String(Math.max(0, P.findIndex(p => p.pn === 'IV-NBC-1001')));
+const today = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+$('od').value = iso(today);
+const calc = () => { const p = P[+$('pp').value]; let q = Math.round(+$('qty').value); if (!(q >= 1)) q = 1;
+  const [y,m,d] = ($('od').value || iso(today)).split('-').map(Number), a = new Date(y, m-1, d + p.wk*7);
+  $('rT').textContent = usd(p.usd * q); $('rL').textContent = p.wk + ' weeks';
+  $('rA').textContent = a.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+  $('rS').innerHTML = `${usd(p.usd)} each from <b>${esc(p.sup)}</b>. In configurations ${p.cf.map(esc).join(', ')}.`;
+  $('rN').innerHTML = `Fitted today on <b>${p.n} of ${V.length}</b> brigade vehicles. <button type="button" class="btn" id="all" style="min-height:36px;padding:0 12px;font-size:13.5px">Price one for each (${p.n})</button>`;
+  $('all').addEventListener('click', () => { $('qty').value = p.n || 1; calc(); }); };
+['pp','qty','od'].forEach(id => $(id).addEventListener('input', calc));
+$('cf').addEventListener('submit', e => e.preventDefault());
+calc();
+
+{ const h = location.hash.slice(1); if (V2[h]) openV(h, true); }
+}
+</script>
+<!--jump-nav--><div id="jp" aria-label="Jump to any workshop page"><button id="jp-tab" type="button" title="Jump to any page">JUMP <b>≡</b></button><div id="jp-pane"><button id="jp-x" type="button" aria-label="Close">×</button><h6>Task 1 · 15 min</h6><a href="1-1-stakeholders.html">1.1 Stakeholders</a><a href="1-2-tracker-duplicates.html">1.2 Tracker duplicates</a><a href="1-3-open-questions.html">1.3 Open questions</a><h6>Task 2 · 20 min</h6><a href="2-1-data-map.html">2.1 Data map</a><a href="2-2-fleet-overview.html">2.2 Fleet overview</a><h6>Task 3 · 20 min</h6><a class="cur" href="#" data-top="1">3.1 Solution architecture</a><a class="sub" href="#ontology">Ontology</a><a class="sub" href="#tracker">Vehicle tracker</a><a class="sub" href="#cost">Cost and lead time</a><a href="3-2-business-case.html">3.2 Business case</a><h6>Task 4 · 15 min</h6><a href="4-1-pilot-plan.html">4.1 Pilot plan</a><a href="4-2-day1-vs-day90.html">4.2 Day 1 vs day 90</a><a href="4-3-pilot-risks.html">4.3 Pilot risks</a></div></div><style>#jp{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:2147483000;font:14px/1.35 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;color:#262626}#jp-tab{writing-mode:vertical-rl;transform:rotate(180deg);background:#262626;color:#fff;border:0;border-radius:0 8px 8px 0;padding:12px 6px;cursor:pointer;font:600 12px/1 inherit;letter-spacing:.08em;opacity:.55}#jp-tab:hover,#jp.open #jp-tab{opacity:1}#jp-tab b{color:#fe6f47}#jp-pane{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);width:236px;max-height:92vh;overflow:auto;background:#fff;border:1px solid #d0d2d0;border-left:4px solid #fe6f47;border-radius:0 12px 12px 0;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 12px}#jp.open #jp-pane{display:block}#jp.open #jp-tab{display:none}#jp h6{margin:10px 0 3px;font:700 11px/1.2 inherit;text-transform:uppercase;letter-spacing:.06em;color:#7a7a7a}#jp h6:first-of-type{margin-top:2px}#jp a{display:block;padding:4px 8px;border-radius:6px;color:#262626;text-decoration:none}#jp a:hover{background:#f2f2f0}#jp a.cur{background:#fe6f47;color:#fff;font-weight:700}#jp a.sub{padding-left:22px;font-size:13px;color:#555}#jp a.sub:before{content:"↳ ";color:#fe6f47}#jp-x{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:#7a7a7a}@media print{#jp{display:none}}</style><script>(function(){var j=document.getElementById('jp');document.getElementById('jp-tab').onclick=function(){j.classList.add('open')};document.getElementById('jp-x').onclick=function(){j.classList.remove('open')};j.querySelectorAll('#jp-pane a').forEach(function(a){a.addEventListener('click',function(e){if(a.dataset.top){e.preventDefault();window.scrollTo(0,0)}j.classList.remove('open')})});document.addEventListener('keydown',function(e){if(e.key==='Escape')j.classList.remove('open')});document.addEventListener('click',function(e){if(!j.contains(e.target))j.classList.remove('open')})})();</script><!--/jump-nav-->
+</body>
+</html>

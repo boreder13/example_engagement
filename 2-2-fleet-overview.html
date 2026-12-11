@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="ws-tracker">
+/* GoatCounter tracking pixel (image request, no outside script). On only as the top page on a trackHosts host over https.
+   Records the open as /workshop/2-2-fleet-overview[/ref] and clicks on links as events. Sends no personal data. */
+window.wsGC = (() => {
+  const code = 'spreademo', hosts = ['github.io'], h = location.hostname;
+  let top = true; try { top = window.self === window.top; } catch (e) { top = false; }
+  const why = location.protocol !== 'https:' ? 'not served over https' : !top ? 'running inside another page'
+    : !hosts.some(x => h === x || h.endsWith('.' + x)) ? 'host not in trackHosts' : '';
+  window.fleetTrackStatus = why ? 'off: ' + why : 'on (' + h + ')';
+  if (why) return null;
+  const base = 'https://' + code + '.goatcounter.com/count', pre = '/workshop/2-2-fleet-overview';
+  const hit = (path, title, ev) => { try {
+    const q = new URLSearchParams({p: path, t: title || path, rnd: Math.random().toString(36).slice(2)});
+    if (ev) q.set('e', 'true');
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = base + '?' + q;
+  } catch (e) {} };
+  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  hit(pre + (ref ? '/' + ref : ''), '2-2-fleet-overview opened' + (ref ? ' (from ' + ref + ')' : ''), false);
+  const clean = v => String(v).replace(/[^A-Za-z0-9._#+-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'link';
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
+  return {send(path, title) { hit(pre + '/' + String(path).replace(/^\/+/, ''), title, true); }};
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.2 Ironvale fleet overview</title>
+<meta name="claude:search" content="Fleet dashboard for 24 armoured vehicles: cost of the data gaps, a fault-by-site matrix, a vehicle board searchable by VIN or hull number with as-maintained configuration, and CSV import and export. White workshop board with grey panels, orange for modified vehicles and red for safety faults.">
+<script>
+/* ===== SETTINGS: the only lines to edit ===== */
+window.FLEET_SETTINGS = {
+  goatcounter: 'spreademo', // your GoatCounter code: the part before .goatcounter.com
+  trackHosts: ['github.io']             // count visits only on these hosts (add a custom domain here if you use one)
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a maintenance control board, plain and exact.
+   IDEA: the fleet status board on the wall of a site workshop, rebuilt live from exports.
+   PICTURE: the fault-by-site matrix and the vehicle board are the picture.
+   COLOUR and TYPE: SPREAD template: white, #262626 ink, #F5F5F5 panels, orange #FE6F47 for mods, red for safety. DIN Alternate + DIN Pro (Barlow fallback).
+   LAYOUT: toolbar, headline counts, matrix, vehicle board, vehicle detail. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f1f1f);--ink:light-dark(#262626,#f5f5f5);--mute:light-dark(#5e5e5e,#b5b5b5);--panel:light-dark(#f5f5f5,#2b2b2b);--line:light-dark(#d0d2d0,#444444);--warn:light-dark(#fe6f47,#ff805c);--bad:light-dark(#c8102e,#ff6b6b);--ok:light-dark(#2e7d4f,#5cc48a);--hi:light-dark(#262626,#f5f5f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(16px,3vw,40px) max(3vw,14px)}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 8px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:20px;margin:0 0 4px;font-weight:600}
+h3{font-size:24px;margin:0;font-weight:700}
+h4{font-size:15px;margin:20px 0 6px;font-weight:600}
+.lede{font-size:17px;max-width:75ch;margin:0 0 20px}
+.q{background:var(--panel);border-left:6px solid var(--sp-or,#fe6f47);border-radius:14px;padding:clamp(18px,3vw,32px);margin:0 0 30px}
+.q .who{font-size:13px;color:var(--mute);margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.q h1{margin:0 0 6px}
+.q .quote{color:var(--mute);font-size:15px;margin:0 0 20px;max-width:90ch}
+.q .ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:0 0 16px}
+.q .ans div{background:var(--bg);border-radius:12px;padding:14px 16px}
+.q .ans b{display:block;font-size:clamp(30px,4vw,40px);line-height:1.1;font-variant-numeric:tabular-nums}
+.q .ans b.or{color:var(--sp-or,#fe6f47)}
+.q .ans span{font-size:13px;color:var(--mute)}
+.q table{background:var(--bg);border-radius:12px;margin:0 0 14px}
+.q .ok2{color:var(--ok);font-weight:600}
+h2.ov{font-size:24px;margin:0 0 6px}
+.note{color:var(--mute);font-size:13px;margin:0 0 12px;max-width:85ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.src{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.src b{color:var(--ink);font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.pill.ok{border-color:var(--ok);color:var(--ok)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--hi);color:var(--bg);border-color:var(--hi)}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible,tr:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card .l{font-size:13px;color:var(--mute)}
+.card .n{display:block;font-size:clamp(32px,4vw,42px);font-weight:700;line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums}
+.card .d{font-size:13px;font-weight:600;margin-left:6px}
+.card .s{font-size:13px;color:var(--mute)}
+section{margin-bottom:30px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:bottom}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx td.hot{background:color-mix(in srgb,var(--bad) calc(var(--h)*32%),transparent)}
+.mx .c{font-weight:700}.mx tr.safe .c{color:var(--bad)}
+.vt tbody tr{cursor:pointer}
+.vt tbody tr:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.vt tbody tr.on{background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.vt tbody tr.new td:first-child{box-shadow:inset 3px 0 var(--warn)}
+.vin{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hull{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
+.only .hull{font-size:14px;color:var(--ink);font-weight:700}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid var(--line)}
+.badge.mod{background:color-mix(in srgb,var(--warn) 18%,transparent);border-color:var(--warn)}
+.badge.ok{color:var(--mute)}
+.sub{display:block;font-size:12px;color:var(--mute)}
+.ml{display:block;margin-bottom:5px}
+.code{display:block;margin-bottom:6px;line-height:1.35}
+.code .c{font-weight:700;font-variant-numeric:tabular-nums}
+.code.safe .c{color:var(--bad)}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--mute);margin-left:4px;white-space:nowrap}
+.tag.s{border-color:var(--bad);color:var(--bad)}
+.tag.n{border-color:var(--warn);color:var(--warn)}
+.tag.wp{border-color:var(--sp-or,#fe6f47);background:var(--sp-or,#fe6f47);color:#fff;font-weight:600}
+.code.wp{background:color-mix(in srgb,var(--sp-or,#fe6f47) 12%,transparent);border-radius:6px;padding:4px 6px;margin-left:-6px}
+.mx tr.wp td{background:color-mix(in srgb,var(--sp-or,#fe6f47) 12%,transparent)}
+.mx tr.wp td:first-child{box-shadow:inset 5px 0 0 var(--sp-or,#fe6f47)}
+.card.wpc{box-shadow:inset 5px 0 0 var(--sp-or,#fe6f47)}
+.card.wpc .n{color:var(--sp-or,#fe6f47)}
+.none{color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--hi);color:var(--bg)}
+select,input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+input[type=search]{flex:1 1 200px}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:44px}
+.cnt{font-size:13px;color:var(--mute);margin:0 0 6px}
+.det{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:var(--mute);margin-top:6px}
+.facts b{color:var(--ink);font-weight:600}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.fit tr.chg td{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.tl{list-style:none;margin:0;padding:0;font-size:14px}
+.tl li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border:0}
+.tl .d{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.tl .s{color:var(--bad)}
+.wb{border-left:3px solid var(--warn);padding:6px 10px;margin-top:10px;font-size:14px}
+/* import/export panel */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:22px}
+.panel.err{border-color:var(--bad)}
+.panel.good{border-color:var(--ok)}
+.panel h2{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.panel ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+.panel li{margin-bottom:3px}
+.x{font:inherit;font-size:14px;border:0;background:none;color:var(--mute);cursor:pointer;min-height:44px;padding:0 8px}
+.fl{display:grid;gap:8px;margin-top:10px}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.fr .w{grid-column:1/-1;font-size:13px}
+.fr.bad{border-color:var(--bad)}
+.e{color:var(--bad)}.w{color:var(--warn)}
+.drop{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 85%,transparent);border:4px dashed var(--warn);display:grid;place-items:center;font-size:24px;font-weight:700;z-index:10}
+.drop[hidden]{display:none}
+textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+.cost{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.4vw,26px);margin-bottom:26px}
+.cost-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:6px}
+.big{font-size:clamp(34px,5vw,54px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big small{font-size:.45em;font-weight:600;color:var(--mute);letter-spacing:0}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px;margin-top:14px}
+.cg h3{font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prov{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.prov.data{border-color:var(--ok);color:var(--ok)}
+.prov.hyp{border-color:var(--bad);color:var(--bad)}
+.br{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.br:last-child{border:0}
+.br .t{font-size:14px;font-weight:600}
+.br .v{font-size:16px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.br .m{grid-column:1/-1;font-size:12.5px;color:var(--mute)}
+.br .track{display:block;grid-column:1/-1;height:10px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:5px;overflow:hidden}
+.br .fill{display:block;height:100%;border-radius:5px;background:var(--warn)}
+.br .fill.tot{background:color-mix(in srgb,var(--ink) 35%,transparent)}
+.br .fill.lab{background:color-mix(in srgb,var(--warn) 55%,var(--ink) 10%)}
+.br.hyp .v{color:var(--bad)}
+.asm{margin-top:14px;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--sp-or,#fe6f47)}
+.tabs button.mapt{margin-left:auto;color:var(--sp-or,#fe6f47)}
+.tabs button.mapt[aria-selected=true]{color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.pn{display:flex;justify-content:space-between;gap:10px;margin:8px 0 24px}
+.sv{background:var(--bg);border-radius:12px;box-shadow:inset 6px 0 0 var(--sp-or,#fe6f47);padding:16px 18px 6px 24px;margin-top:14px}
+.sv h3{font-size:17px;margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;margin:6px 0 8px}
+.sl label{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;font-weight:600}
+.sl label b{font-size:20px;color:var(--sp-or,#fe6f47);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--sp-or,#fe6f47);min-height:32px}
+.sl label span{grid-column:1/-1;font-size:12.5px;font-weight:400;color:var(--mute)}
+.sv .br .v{color:var(--sp-or,#fe6f47)}
+.br .v small{display:block;font-size:12.5px;font-weight:600;color:var(--mute)}
+.br .fill.sv2{background:var(--sp-or,#fe6f47)}
+.asm summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px 16px;margin-top:6px}
+.ag label{display:grid;gap:2px;font-size:12.5px;color:var(--mute)}
+.ag input{font:inherit;font-size:16px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.risk{display:block;margin-top:4px;font-size:12px;color:var(--bad)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:600px){.vt thead{display:none}.vt tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.vt td{border:0;padding:3px 12px}.vt td::before{content:attr(data-l);display:block;font-size:11px;color:var(--mute)}}
+@media print{.btns,.ctl,.drop{display:none!important}}
+</style>
+<style id="spread-theme">
+/* SPREAD theme, taken from SPREAD's challenge template: white ground, #262626 ink, #F5F5F5 rounded panels,
+   SPREAD orange #FE6F47 for the one thing to remember; DIN Alternate titles, DIN Pro text (Barlow as web fallback);
+   section pill with the SPREAD mark above each headline, "name · SPREAD AI challenge" footer, as on the template slides. */
+:root{--sp-or:light-dark(#fe6f47,#ff805c);--sp-tint:light-dark(#ffe7df,#4a2a20);--sp-ink:light-dark(#262626,#f5f5f5);--sp-mute:light-dark(#5e5e5e,#b5b5b5);--sp-card:light-dark(#f5f5f5,#2b2b2b);--sp-head:"DIN Alternate","DIN Pro",Barlow,Bahnschrift,system-ui,sans-serif;--sp-body:"DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif}
+h1,h2,h3{font-family:var(--sp-head)!important;letter-spacing:0!important;font-stretch:normal!important}
+h1{font-weight:700}
+.hl{color:var(--sp-or);font-style:normal}
+.sp-tag{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.sp-tag img{width:15px;height:17px;flex:none}
+.sp-tag span{background:var(--sp-tint);color:var(--sp-or);font:700 11px/1 var(--sp-body);text-transform:uppercase;letter-spacing:.07em;padding:6px 12px;border-radius:999px}
+.sp-foot{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font:12px/1.4 var(--sp-body);color:var(--sp-mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sp-foot b{font-weight:600;color:var(--sp-ink)}
+.card,.tw,.det,.cost,.panel{border-color:transparent;border-radius:14px}.panel.err{border-color:var(--bad)}.panel.good{border-color:var(--ok)}.btn.pri{background:var(--sp-or);border-color:var(--sp-or);color:#fff}textarea,.ag input{background:var(--bg)}
+</style>
+<style id="task-nav">.tnav{max-width:1240px;margin:28px auto 0;padding:16px max(5vw,16px) 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 15px/1.4 var(--sp-body);border-top:1px solid var(--line,#d0d2d0)}.tnav a{color:var(--sp-ink);text-underline-offset:3px;text-decoration-color:var(--sp-or)}.tnav a:only-child{margin-left:auto}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sp-tag"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAABMCAYAAADZXmGYAAADHUlEQVR42u2av2tUQRDHZ+ZtjChBC0EjYqMkSFAQtLEyyb3T2GsTkFgF1NyFVDYGtRe9HAqmUrCKf4BcopjGzkAE0ViKEixMI2picrtjYQR/RO5H3ry3P27qu9vdz31nZmd2ECy1tdF8HxkeJqRzhvlWNDE9JrkeZn1gvpg7BG3R65ofXKwofARaah8qi8PrkXiRiDob+tKegU6Axx+cB8HF090AvGCrKyr5fz//mQg7ABhsNiUHILdAFHWDI6Zk3OAUg2OmQgfwyygRAADkMoREFKEL+feAuA8cNxWqKyTmGj5BaBqEbxCaAuEjhIZB+AqhIRA+Q6gbhCnkNXhuNdMnD53cCojkO4jaB9zRvgwBGIUcF+oCwcX+IzZtFMty3akailAvsz68YTMFy3onlirivdUNg6UZiT9mcXA2ZpbKM73WZA0k2p3qLkqVCAGMVTHCFOOv6Umfy1iqYNYQNlQEAm1LJfil4PdNK0IXcg9DhPAPCMJoMEQITfcjfIPwBwjpW6TNEFJThO0QUgFhtJ50odbAdbc4DwAPQlXD74oQgQBr3ztcqT5FX8Px7uwXsbokyeDOJicWIxj4hRMQfhZXT8RAUGn6ODhkxNd6tkDLgGBp75UWBgBixPHE7w5GvxKLD5f6u0RAIGKU/I/qIbk8p97KuAbr4cTT5sSzOddcA13arB6JrxPRuMBPDzoFQqpCxlLFnac8PRrfdL4MTya90VjwIESbRqt8zIlgaYr5VQRsE8sW620CZbUSCn0nQBCCE65RLfSeAWx7LrrI8qftqfQjmr8v5N8R4n7xS9Tk3DdrQaQ1k2EY5q28WerL8VWK6EZqV+q/eqmZK6JajM9GQFOpqk7zGytqDR442A5dB1YyK7A26Kwrn/y+vs3w4UyqT9sG0v73zuL9/GQ9EMICYcwFL6rPTauhPHM/eBD1vL9SC0IAIBp5iacWBI9BNDOTQS0IHoLYzHQOtSD4AmKl2pPEnJYKWQXOg5CY1HPKNYyp3pMaV3RDEYaLWJ6ekFxCheYC7oCoVnfhnadLaS+bPQg0R/H2zHzW2/gBRE/+Mh1UWMkAAAAASUVORK5CYII=" alt=""><span>2.2 · Fleet overview</span></div>
+<!--task-prompt--><style>.tp{margin:0 0 18px;padding:10px 14px;border-left:4px solid #fe6f47;background:rgba(254,111,71,.08);border-radius:0 10px 10px 0;max-width:110ch;font-size:15px;line-height:1.45;color:inherit}.tp .tp-k{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#7a7a7a;margin-bottom:3px}</style><div class="tp"><span class="tp-k">Task 2 · The data, and the first answer · prompt 2.2</span><b>Answer one stakeholder question with the data.</b> Pick one question from the interviews and answer it with real numbers from the files. Build something small that shows the answer: a spreadsheet, a notebook, a vibe-coded page, whatever is quickest for you. We care about whether the numbers are right and how you explain them, not about polish. You don&#x27;t need a database or an importer.</div><!--/task-prompt-->
+  <div class="bar">
+    <div class="src" id="src">Loading data…</div>
+    <div class="btns">
+      <button class="btn pri" id="bImport" type="button">Import CSVs</button>
+      <button class="btn" id="bExport" type="button">Export for publishing</button>
+      <button class="btn" id="bUndo" type="button" hidden>Undo import</button>
+      <button class="btn" id="bReset" type="button" hidden>Back to published data</button>
+    </div>
+    <input type="file" id="file" class="vh" accept=".csv,text/csv,.json,application/json" multiple aria-label="Choose CSV files to import">
+  </div>
+
+  <div id="msg"></div>
+
+  <nav class="tabs" role="tablist" aria-label="Dashboard views">
+    <button type="button" role="tab" data-page="overview">1 · Question and cost</button>
+    <button type="button" role="tab" data-page="faults">2 · Fault codes</button>
+    <button type="button" role="tab" data-page="mapper" class="mapt">Parts mapper: what is fitted where</button>
+  </nav>
+
+  <div class="page" id="p-overview" data-page="overview">
+
+<section class="q" id="question" aria-labelledby="qT">
+    <p class="who">The question we are answering</p>
+    <h1 id="qT">Which vehicle has <em class="hl">which components fitted today</em>?</h1>
+    <p class="quote" style="color:var(--ink);margin-bottom:8px">This is Sven's question (Sven Kröger, maintenance team lead, Site-002). He asked it through one example: <b>which of our tanks really have the overpressure CBRN unit, so we stop ordering the wrong filter?</b> The answer to his example is below. For any vehicle, pick it in the vehicle list further down to see every component fitted today.</p>
+    <p class="quote">Sven: "The register says what the vehicle was built as. It doesn't say what we did to it since. Take 2022-002 [...] In 2023 we got the retrofit kit with the overpressure unit, and so did the other two early ones. The register still says STD. If I order parts from the register, I order the wrong filter."</p>
+    <p class="quote" style="color:var(--ink);margin-bottom:16px"><b>Answering it solves more than the filter orders.</b> Once every vehicle shows what is fitted today, the other needs follow from it: the parts mapper on this page shows fitted vs designed for every vehicle, tracker duplicates collapse (18 issues to 8 problems) because each issue attaches to the real part, any vehicle can be looked up by VIN or hull number, and part cost and lead time come from the parts actually fitted.</p>
+    <div id="qAns">—</div>
+  </section>
+
+<h2 class="ov">Fleet overview: <em class="hl">what each vehicle really is</em>, and what it is showing</h2>
+  <p class="lede" id="lede">—</p>
+
+  <section class="cost" id="cost" aria-labelledby="costT">
+    <div class="cost-h"><h2 id="costT" style="margin:0">What finding issues and standing vehicles cost Ironvale</h2></div>
+    <div class="cost-h"><span class="big" id="cTotal">—</span><span class="note" style="margin:0" id="cTotalNote">—</span></div>
+    <div class="sv" id="sven">
+      <h3>Sven's problem: CBRN filter sets ordered for the wrong unit <span class="prov" style="border-color:var(--sp-or,#fe6f47);color:var(--sp-or,#fe6f47)">Most direct impact</span></h3>
+      <p class="note">Sven's example: vehicles.csv still lists the retrofitted tanks with the old CBRN unit, so the filter set ordered from it is wrong. What that costs, in money and in time. Move the slider to see the impact change.</p>
+      <div class="sl">
+        <label>Affected vehicles, fleet-wide <b id="sAffV">—</b><input type="range" id="sAff" min="0" max="260" step="1" aria-label="Affected vehicles"><span>Tanks that got the overpressure CBRN retrofit while vehicles.csv still lists the old unit. Sven: about 40 across the fleet.</span></label>
+      </div>
+      <div id="cSven"></div>
+    </div>
+    <div class="cg">
+      <div>
+        <h3>Fleet-wide, per year <span class="prov">Estimate from the interviews</span></h3>
+        <p class="note">About 260 vehicles at 30 sites. Rates and counts are what the stakeholders said; the arithmetic is shown under each line.</p>
+        <div id="cFleet"></div>
+      </div>
+      <div>
+        <h3>In this brigade's data <span class="prov data">From the exports</span></h3>
+        <p class="note">24 vehicles at 3 sites, worked out from the files loaded now, so it updates on import. Money uses the contract penalty and the rates from the interviews.</p>
+        <div id="cBrig"></div>
+      </div>
+    </div>
+    <details class="asm" id="asm"><summary>Assumptions behind these numbers (editable)</summary>
+      <p class="note">Change a value and every cost figure updates. Values stay in this browser only.</p>
+      <div class="ag" id="asmGrid"></div>
+      <div class="btns" style="margin-top:10px"><button class="btn" id="asmReset" type="button">Reset to interview values</button></div>
+    </details>
+  </section>
+
+  <div class="kpis">
+    <div class="card"><span class="l">Vehicles in vehicles.csv</span><b class="n" id="kVeh">—</b><span class="s" id="kSites">—</span></div>
+    <div class="card"><span class="l">Modified since delivery</span><b class="n" id="kMod">—</b><span class="s" id="kModS">vehicles.csv still lists them as built</span></div>
+    <div class="card wpc"><span class="l">Faults on a part vehicles.csv gets wrong</span><b class="n" id="kWp">—</b><span class="s" id="kWpS">—</span></div>
+    <div class="card"><span class="l">Bay fault codes with no tracker issue</span><b class="n" id="kUnt">—</b><span class="s">Seen at the test bays, never raised with Ironvale quality</span></div>
+  </div>
+
+    <div class="pn"><span></span><button class="btn pri" type="button" data-go="faults">Next: fault codes →</button></div>
+  </div>
+
+  <div class="page" id="p-faults" data-page="faults" hidden>
+  <section id="board">
+    <h2>Where each fault code shows up</h2>
+    <p class="note">Vehicles with the code in at least one bay readout, by site. "Fitted" counts vehicles carrying the reporting part today, after field changes. The wrong-part column also counts codes raised in the tracker from that vehicle. Codes shown in orange and sorted first come from a part that vehicles.csv lists wrongly on at least one vehicle. A repair ordered from vehicles.csv for those vehicles gets parts for the old unit. Safety codes are in red.</p>
+    <div class="tw"><table class="mx" id="mx"></table></div>
+  </section>
+
+    <div class="pn"><button class="btn" type="button" data-go="overview">← Back</button><button class="btn pri" type="button" data-go="mapper">Next: parts mapper →</button></div>
+  </div>
+
+  <div class="page" id="p-mapper" data-page="mapper" hidden>
+  <section id="vehicles">
+    <h2>Vehicles</h2>
+    <p class="note">Build status compares the registered configuration's engineering BOM with the field change log. Fault codes come from test-bay readouts (marked "bay") and from tracker issues first found on that vehicle (marked with the issue key). Pick a row to see its full history.</p>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Identify vehicles by">
+        <button type="button" data-id="both" aria-pressed="true">VIN and hull</button>
+        <button type="button" data-id="vin" aria-pressed="false">VIN</button>
+        <button type="button" data-id="hull" aria-pressed="false">Hull number</button>
+      </div>
+      <select id="fSite" aria-label="Site"></select>
+      <select id="fType" aria-label="Vehicle type"></select>
+      <select id="fBuild" aria-label="Build status">
+        <option value="">Modified and as designed</option>
+        <option value="Modified">Modified only</option>
+        <option value="As designed">As designed only</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="fSafe"> Safety codes only</label>
+      <label class="chk" id="fNewL" hidden><input type="checkbox" id="fNew"> Changed in last import</label>
+      <input type="search" id="fQ" placeholder="Search VIN, hull, code or part" aria-label="Search vehicles">
+    </div>
+    <p class="cnt" id="cnt">—</p>
+    <div class="tw"><table class="vt" id="vt"></table></div>
+    <div class="det" id="det" aria-live="polite">—</div>
+  </section>
+  </div>
+  <p class="note" id="foot"></p>
+</div>
+<div class="drop" id="drop" hidden>Drop CSV exports to import</div>
+
+<script type="application/json" id="fleet-data">{"meta": {"origin": "published", "label": "Candidate pack data"}, "files": {"vehicles": "hull_no,vin,type,configuration,delivered,site,odometer_km,source\nIV26-2023-001,IV2623001AV2023,IV-26,IV-26-STD,2023-04-07,Site-001,11234,central fleet register\nIV26-2023-002,IV2623002AV2023,IV-26,IV-26-RC,2023-08-16,Site-002,6866,central fleet register\nIV26-2023-003,IV2623003AV2023,IV-26,IV-26-STD,2023-12-05,Site-003,5736,Site-003 list\nIV26-2024-001,IV2624001AV2024,IV-26,IV-26-RC,2024-05-03,Site-001,4909,central fleet register\nIV26-2024-002,IV2624002AV2024,IV-26,IV-26-STD,2024-09-11,Site-002,6723,central fleet register\nIV26-2025-001,IV2625001AV2025,IV-26,IV-26-RC,2025-02-11,Site-003,5255,Site-003 list\nIV26-2025-002,IV2625002AV2025,IV-26,IV-26-STD,2025-05-31,Site-001,3634,central fleet register\nIV26-2025-003,IV2625003AV2025,IV-26,IV-26-RC,2025-10-09,Site-002,3325,central fleet register\nIV26-2026-001,IV2626001AV2026,IV-26,IV-26-RC,2026-04-16,Site-003,1382,Site-003 list\nIV26-2026-002,IV2626002AV2026,IV-26,IV-26-RC,2026-06-27,Site-001,730,central fleet register\nIV70-2022-001,IV7022001AV2022,IV-70,IV-70-STD,2022-04-01,Site-001,12752,central fleet register\nIV70-2022-002,IV7022002AV2022,IV-70,IV-70-STD,2022-07-30,Site-002,9493,central fleet register\nIV70-2022-003,IV7022003AV2022,IV-70,IV-70-STD,2022-11-26,Site-003,11734,central fleet register + Site-003 list\nIV70-2023-001,IV7023001AV2023,IV-70,IV-70-STD,2023-03-26,Site-001,6663,central fleet register\nIV70-2023-002,IV7023002AV2023,IV-70,IV-70-STD,2023-07-23,Site-002,9985,central fleet register\nIV70-2023-003,IV7023003AV2023,IV-70,IV-70-STD,2023-11-14,Site-003,7384,Site-003 list\nIV70-2024-001,IV7024001AV2024,IV-70,IV-70-STD,2024-03-18,Site-001,5393,central fleet register\nIV70-2024-002,IV7024002AV2024,IV-70,IV-70-STD,2024-07-16,Site-002,6117,central fleet register\nIV70-2024-003,IV7024003AV2024,IV-70,IV-70-STD,2024-08-27,Site-003,4163,Site-003 list\nIV70-2025-001,IV7025001AV2025,IV-70,IV-70-C,2025-03-12,Site-001,4818,central fleet register\nIV70-2025-002,IV7025002AV2025,IV-70,IV-70-C,2025-07-09,Site-002,4101,central fleet register\nIV70-2025-003,IV7025003AV2025,IV-70,IV-70-MR,2025-10-21,Site-003,2832,Site-003 list\nIV70-2026-001,IV7026001AV2026,IV-70,IV-70-C,2026-03-05,Site-001,1295,central fleet register\nIV70-2026-002,IV7026002AV2026,IV-70,IV-70-MR,2026-07-03,Site-002,886,central fleet register\n", "bom": "configuration,vehicle_type,valid_from,valid_to,family,component,variant_code,part_number,supplier,unit_price_usd,lead_time_weeks\nIV-70-STD,IV-70,2022-01-01,2024-11-15,APU,Auxiliary Power Unit Controller,APU_C_STD,IV-APU-1000,Nordwerk Elektronik AG,20000,6\nIV-70-STD,IV-70,2022-01-01,2024-11-15,BAT,Battery and Power Distribution Controller,BAT_M_28V,IV-BAT-1000,Nordwerk Elektronik AG,10500,6\nIV-70-STD,IV-70,2022-01-01,2024-11-15,CHT,Crew Compartment Heater Controller,CHT_C_STD,IV-CHT-1000,Nordwerk Elektronik AG,4500,6\nIV-70-STD,IV-70,2022-01-01,2024-11-15,CSM,Crew Safety Monitor,CSM_PRIME,IV-CSM-1000,Nordwerk Elektronik AG,24000,6\nIV-70-STD,IV-70,2022-01-01,2024-11-15,DRV,Driver Instrument Panel,DRV_10IN,IV-DRV-1000,Nordwerk Elektronik AG,15500,6\nIV-70-STD,IV-70,2022-01-01,2024-11-15,EMS,Engine Management System,EMS_HP,IV-EMS-1001,Nordwerk Elektronik AG,33500,6\nIV-70-STD,IV-70,2022-01-01,2024-11-15,FSS,Fire Suppression System,FSS_C_REDUNDANT,IV-FSS-1000,Aurex Microsystems Ltd,52000,12\nIV-70-STD,IV-70,2022-01-01,2024-11-15,NBC,CBRN Overpressure and Filtration Unit,NBC_C_BASE,IV-NBC-1000,Nordwerk Elektronik AG,39000,10\nIV-70-STD,IV-70,2022-01-01,2024-11-15,VCM,Vehicle Master Controller,VCM_MASTER,IV-VCM-1000,Ironvale Land Systems,42000,8\nIV-70-C,IV-70,2024-11-15,,APU,Auxiliary Power Unit Controller,APU_C_STD,IV-APU-1000,Nordwerk Elektronik AG,20000,6\nIV-70-C,IV-70,2024-11-15,,BAT,Battery and Power Distribution Controller,BAT_M_28V,IV-BAT-1000,Nordwerk Elektronik AG,10500,6\nIV-70-C,IV-70,2024-11-15,,CHT,Crew Compartment Heater Controller,CHT_C_STD,IV-CHT-1000,Nordwerk Elektronik AG,4500,6\nIV-70-C,IV-70,2024-11-15,,CSM,Crew Safety Monitor,CSM_PRIME,IV-CSM-1000,Nordwerk Elektronik AG,24000,6\nIV-70-C,IV-70,2024-11-15,,DRV,Driver Instrument Panel,DRV_10IN,IV-DRV-1000,Nordwerk Elektronik AG,15500,6\nIV-70-C,IV-70,2024-11-15,,EMS,Engine Management System,EMS_HP,IV-EMS-1001,Nordwerk Elektronik AG,33500,6\nIV-70-C,IV-70,2024-11-15,,FSS,Fire Suppression System,FSS_C_REDUNDANT,IV-FSS-1000,Aurex Microsystems Ltd,52000,12\nIV-70-C,IV-70,2024-11-15,,NBC,CBRN Overpressure and Filtration Unit,NBC_C_OVP,IV-NBC-1001,Nordwerk Elektronik AG,58000,10\nIV-70-C,IV-70,2024-11-15,,VCM,Vehicle Master Controller,VCM_MASTER,IV-VCM-1000,Ironvale Land Systems,42000,8\nIV-70-MR,IV-70,2025-09-01,,APU,Auxiliary Power Unit Controller,APU_C_STD,IV-APU-1000,Nordwerk Elektronik AG,20000,6\nIV-70-MR,IV-70,2025-09-01,,BAT,Battery and Power Distribution Controller,BAT_M_28V,IV-BAT-1000,Nordwerk Elektronik AG,10500,6\nIV-70-MR,IV-70,2025-09-01,,CHT,Crew Compartment Heater Controller,CHT_C_STD,IV-CHT-1000,Nordwerk Elektronik AG,4500,6\nIV-70-MR,IV-70,2025-09-01,,CSM,Crew Safety Monitor,CSM_PRIME,IV-CSM-1000,Nordwerk Elektronik AG,24000,6\nIV-70-MR,IV-70,2025-09-01,,DRV,Driver Instrument Panel,DRV_10IN,IV-DRV-1000,Nordwerk Elektronik AG,15500,6\nIV-70-MR,IV-70,2025-09-01,,EMS,Engine Management System,EMS_HP,IV-EMS-1001,Nordwerk Elektronik AG,33500,6\nIV-70-MR,IV-70,2025-09-01,,FSS,Fire Suppression System,FSS_C_REDUNDANT,IV-FSS-1000,Aurex Microsystems Ltd,52000,12\nIV-70-MR,IV-70,2025-09-01,,NBC,CBRN Overpressure and Filtration Unit,NBC_C_OVP,IV-NBC-1001,Nordwerk Elektronik AG,58000,10\nIV-70-MR,IV-70,2025-09-01,,VCM,Vehicle Master Controller,VCM_MASTER,IV-VCM-1000,Ironvale Land Systems,42000,8\nIV-26-STD,IV-26,2023-01-01,,APU,Auxiliary Power Unit Controller,APU_C_STD,IV-APU-1000,Nordwerk Elektronik AG,20000,6\nIV-26-STD,IV-26,2023-01-01,,BAT,Battery and Power Distribution Controller,BAT_M_28V,IV-BAT-1000,Nordwerk Elektronik AG,10500,6\nIV-26-STD,IV-26,2023-01-01,,CHT,Crew Compartment Heater Controller,CHT_C_STD,IV-CHT-1000,Nordwerk Elektronik AG,4500,6\nIV-26-STD,IV-26,2023-01-01,,CSM,Crew Safety Monitor,CSM_PRIME,IV-CSM-1000,Nordwerk Elektronik AG,24000,6\nIV-26-STD,IV-26,2023-01-01,,DRV,Driver Instrument Panel,DRV_10IN,IV-DRV-1000,Nordwerk Elektronik AG,15500,6\nIV-26-STD,IV-26,2023-01-01,,EMS,Engine Management System,EMS_BASE,IV-EMS-1000,Rheinmark Antriebstechnik GmbH,28000,6\nIV-26-STD,IV-26,2023-01-01,,FSS,Fire Suppression System,FSS_C_REDUNDANT,IV-FSS-1000,Aurex Microsystems Ltd,52000,12\nIV-26-STD,IV-26,2023-01-01,,NBC,CBRN Overpressure and Filtration Unit,NBC_C_BASE,IV-NBC-1000,Nordwerk Elektronik AG,39000,10\nIV-26-STD,IV-26,2023-01-01,,VCM,Vehicle Master Controller,VCM_MASTER,IV-VCM-1000,Ironvale Land Systems,42000,8\nIV-26-RC,IV-26,2023-01-01,,APU,Auxiliary Power Unit Controller,APU_C_STD,IV-APU-1000,Nordwerk Elektronik AG,20000,6\nIV-26-RC,IV-26,2023-01-01,,BAT,Battery and Power Distribution Controller,BAT_M_28V,IV-BAT-1000,Nordwerk Elektronik AG,10500,6\nIV-26-RC,IV-26,2023-01-01,,CHT,Crew Compartment Heater Controller,CHT_C_STD,IV-CHT-1000,Nordwerk Elektronik AG,4500,6\nIV-26-RC,IV-26,2023-01-01,,CSM,Crew Safety Monitor,CSM_PRIME,IV-CSM-1000,Nordwerk Elektronik AG,24000,6\nIV-26-RC,IV-26,2023-01-01,,DRV,Driver Instrument Panel,DRV_10IN,IV-DRV-1000,Nordwerk Elektronik AG,15500,6\nIV-26-RC,IV-26,2023-01-01,,EMS,Engine Management System,EMS_BASE,IV-EMS-1000,Rheinmark Antriebstechnik GmbH,28000,6\nIV-26-RC,IV-26,2023-01-01,,FSS,Fire Suppression System,FSS_C_REDUNDANT,IV-FSS-1000,Aurex Microsystems Ltd,52000,12\nIV-26-RC,IV-26,2023-01-01,,NBC,CBRN Overpressure and Filtration Unit,NBC_C_OVP,IV-NBC-1001,Nordwerk Elektronik AG,58000,10\nIV-26-RC,IV-26,2023-01-01,,VCM,Vehicle Master Controller,VCM_MASTER,IV-VCM-1000,Ironvale Land Systems,42000,8\n", "changes": "hull_no,date,action,part_number,remark,labor_hours,vehicle_down_days\nIV70-2022-001,2023-05-26,REMOVE,IV-NBC-1000,retrofit to overpressure unit (CO per SB),7,0\nIV70-2022-001,2023-05-26,INSTALL,IV-NBC-1001,retrofit to overpressure unit (CO per SB),7,3\nIV70-2022-002,2023-09-23,REMOVE,IV-NBC-1000,retrofit to overpressure unit (CO per SB),7,0\nIV70-2022-002,2023-09-23,INSTALL,IV-NBC-1001,retrofit to overpressure unit (CO per SB),7,3\nIV70-2022-003,2024-01-20,REMOVE,IV-NBC-1000,retrofit to overpressure unit (CO per SB),7,0\nIV70-2022-003,2024-01-20,INSTALL,IV-NBC-1001,retrofit to overpressure unit (CO per SB),7,3\nIV70-2022-002,2026-09-02,REMOVE,IV-DRV-1000,\"panel frozen, swapped\",1.5,0\nIV70-2022-002,2026-09-02,INSTALL,IV-DRV-1000,\"same PN, new unit s/n 7731-0042\",2,1\n", "readouts": "session_id,date,vin,test_bay,odometer_km,ecu_variant,fault_code,fault_text,state\nRO-00001,2022-05-31,IV7022001AV2022,BAY-01,457,,,,\nRO-00010,2022-09-28,IV7022002AV2022,BAY-02,366,,,,\nRO-00002,2022-11-19,IV7022001AV2022,BAY-01,1768,,,,\nRO-00019,2023-01-25,IV7022003AV2022,BAY-04,457,,,,\nRO-00011,2023-03-29,IV7022002AV2022,BAY-02,1479,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00003,2023-05-23,IV7022001AV2022,BAY-01,3178,DRV_10IN,U0C20,Lost communication with driver instrument panel,SPORADIC\nRO-00027,2023-05-25,IV7023001AV2023,BAY-01,304,,,,\nRO-00072,2023-06-06,IV2623001AV2023,BAY-01,517,VCM_MASTER,U0B32,Lost communication with the fire control computer,SPORADIC\nRO-00020,2023-07-22,IV7022003AV2022,BAY-04,1813,,,,\nRO-00035,2023-09-21,IV7023002AV2023,BAY-02,501,FSS_C_REDUNDANT,B0B60,Suppression agent bottle pressure below minimum,SPORADIC\nRO-00012,2023-09-25,IV7022002AV2022,BAY-02,2579,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00079,2023-10-15,IV2623002AV2023,BAY-02,351,,,,\nRO-00004,2023-11-21,IV7022001AV2022,BAY-07,4565,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00028,2023-11-27,IV7023001AV2023,BAY-01,1247,DRV_10IN,U0C20,Lost communication with driver instrument panel,SPORADIC\nRO-00073,2023-12-27,IV2623001AV2023,BAY-01,2277,,,,\nRO-00041,2024-01-19,IV7023003AV2023,BAY-04,412,,,,\nRO-00021,2024-01-25,IV7022003AV2022,BAY-04,3239,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00086,2024-02-23,IV2623003AV2023,BAY-04,330,,,,\nRO-00013,2024-03-04,IV7022002AV2022,BAY-07,3563,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00013,2024-03-04,IV7022002AV2022,BAY-07,3563,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00080,2024-03-17,IV2623002AV2023,BAY-02,1254,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00080,2024-03-17,IV2623002AV2023,BAY-02,1254,FSS_C_REDUNDANT,B0B60,Suppression agent bottle pressure below minimum,SPORADIC\nRO-00036,2024-04-05,IV7023002AV2023,BAY-02,2147,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00029,2024-05-04,IV7023001AV2023,BAY-01,2053,,,,\nRO-00047,2024-05-17,IV7024001AV2024,BAY-01,338,,,,\nRO-00005,2024-05-18,IV7022001AV2022,BAY-01,5930,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00042,2024-06-17,IV7023003AV2023,BAY-04,1442,,,,\nRO-00022,2024-06-29,IV7022003AV2022,BAY-07,4427,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00022,2024-06-29,IV7022003AV2022,BAY-07,4427,CSM_PRIME,B1A71,Crew egress interlock engaged without power,SPORADIC\nRO-00074,2024-07-01,IV2623001AV2023,BAY-01,3891,,,,\nRO-00092,2024-07-02,IV2624001AV2024,BAY-01,323,,,,\nRO-00087,2024-08-11,IV2623003AV2023,BAY-04,1268,,,,\nRO-00081,2024-08-18,IV2623002AV2023,BAY-02,2157,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00053,2024-09-14,IV7024002AV2024,BAY-02,439,,,,\nRO-00014,2024-09-26,IV7022002AV2022,BAY-02,4822,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00014,2024-09-26,IV7022002AV2022,BAY-02,4822,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00037,2024-10-25,IV7023002AV2023,BAY-02,3843,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00030,2024-11-05,IV7023001AV2023,BAY-07,2991,,,,\nRO-00097,2024-11-10,IV2624002AV2024,BAY-02,517,,,,\nRO-00006,2024-11-11,IV7022001AV2022,BAY-01,7279,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00075,2024-11-30,IV2623001AV2023,BAY-07,5202,,,,\nRO-00048,2024-12-05,IV7024001AV2024,BAY-01,1477,CSM_PRIME,B1A71,Crew egress interlock engaged without power,SPORADIC\nRO-00043,2024-12-08,IV7023003AV2023,BAY-04,2637,,,,\nRO-00023,2024-12-23,IV7022003AV2022,BAY-04,5776,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00058,2025-01-11,IV7024003AV2024,BAY-04,348,,,,\nRO-00093,2025-01-12,IV2624001AV2024,BAY-01,1370,,,,\nRO-00088,2025-02-11,IV2623003AV2023,BAY-04,2283,,,,\nRO-00082,2025-02-14,IV2623002AV2023,BAY-07,3213,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00082,2025-02-14,IV2623002AV2023,BAY-07,3213,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00015,2025-03-13,IV7022002AV2022,BAY-02,5849,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00015,2025-03-13,IV7022002AV2022,BAY-02,5849,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00101,2025-03-21,IV2625001AV2025,BAY-04,486,,,,\nRO-00054,2025-03-27,IV7024002AV2024,BAY-02,1858,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00007,2025-04-24,IV7022001AV2022,BAY-01,8529,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00062,2025-05-11,IV7025001AV2025,BAY-01,484,,,,\nRO-00049,2025-05-13,IV7024001AV2024,BAY-01,2374,,,,\nRO-00031,2025-05-16,IV7023001AV2023,BAY-01,3965,APU_C_STD,P0B21,APU generator output below regulating voltage,SPORADIC\nRO-00038,2025-05-16,IV7023002AV2023,BAY-07,5539,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00098,2025-05-17,IV2624002AV2024,BAY-02,2140,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00076,2025-05-24,IV2623001AV2023,BAY-01,6712,,,,\nRO-00044,2025-06-14,IV7023003AV2023,BAY-07,3928,VCM_MASTER,P0B30,,SPORADIC\nRO-00094,2025-06-27,IV2624001AV2024,BAY-01,2265,FSS_C_REDUNDANT,B0B60,Suppression agent bottle pressure below minimum,SPORADIC\nRO-00024,2025-06-29,IV7022003AV2022,BAY-04,7209,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00059,2025-07-12,IV7024003AV2024,BAY-04,1405,,,,\nRO-00105,2025-07-30,IV2625002AV2025,BAY-01,421,,,,\nRO-00089,2025-08-01,IV2623003AV2023,BAY-07,3226,,,,\nRO-00102,2025-08-26,IV2625001AV2025,BAY-04,1767,,,,\nRO-00083,2025-08-31,IV2623002AV2023,BAY-02,4374,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00083,2025-08-31,IV2623002AV2023,BAY-02,4374,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00065,2025-09-07,IV7025002AV2025,BAY-02,514,,,,\nRO-00055,2025-10-02,IV7024002AV2024,BAY-02,3241,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00055,2025-10-02,IV7024002AV2024,BAY-02,3241,APU_C_STD,P0B21,APU generator output below regulating voltage,SPORADIC\nRO-00016,2025-10-04,IV7022002AV2022,BAY-02,7102,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00016,2025-10-04,IV7022002AV2022,BAY-02,7102,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00008,2025-10-20,IV7022001AV2022,BAY-07,9893,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00032,2025-10-24,IV7023001AV2023,BAY-01,4781,,,,\nRO-00050,2025-11-02,IV7024001AV2024,BAY-07,3350,,,,\nRO-00063,2025-11-25,IV7025001AV2025,BAY-01,2082,,,,\nRO-00039,2025-12-01,IV7023002AV2023,BAY-02,7202,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00108,2025-12-08,IV2625003AV2025,BAY-02,516,,,,\nRO-00077,2025-12-10,IV2623001AV2023,BAY-01,8438,,,,\nRO-00099,2025-12-11,IV2624002AV2024,BAY-02,3935,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00060,2025-12-16,IV7024003AV2024,BAY-04,2316,,,,\nRO-00095,2025-12-27,IV2624001AV2024,BAY-07,3252,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00045,2025-12-31,IV7023003AV2023,BAY-04,5302,,,,\nRO-00068,2026-01-05,IV7025003AV2025,BAY-04,474,,,,\nRO-00106,2026-01-06,IV2625002AV2025,BAY-01,1546,,,,\nRO-00025,2026-01-07,IV7022003AV2022,BAY-04,8673,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00090,2026-01-22,IV2623003AV2023,BAY-04,4186,,,,\nRO-00103,2026-02-19,IV2625001AV2025,BAY-04,3203,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00103,2026-02-19,IV2625001AV2025,BAY-04,3203,NBC_C_OVP,B1A61,Filter saturation warning latched,SPORADIC\nRO-00066,2026-02-24,IV7025002AV2025,BAY-02,1973,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00066,2026-02-24,IV7025002AV2025,BAY-02,1973,BAT_M_28V,P0C10,Battery pack cell imbalance above threshold,SPORADIC\nRO-00066,2026-02-24,IV7025002AV2025,BAY-02,1973,DRV_10IN,U0C20,Lost communication with driver instrument panel,SPORADIC\nRO-00066,2026-02-24,IV7025002AV2025,BAY-02,1973,FSS_C_REDUNDANT,B0B60,Suppression agent bottle pressure below minimum,SPORADIC\nRO-00017,2026-03-06,IV7022002AV2022,BAY-07,8038,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00017,2026-03-06,IV7022002AV2022,BAY-07,8038,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00056,2026-03-08,IV7024002AV2024,BAY-07,4390,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00084,2026-03-11,IV2623002AV2023,BAY-02,5499,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00084,2026-03-11,IV2623002AV2023,BAY-02,5499,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00033,2026-03-26,IV7023001AV2023,BAY-01,5557,,,,\nRO-00051,2026-04-02,IV7024001AV2024,BAY-01,4202,,,,\nRO-00110,2026-04-17,IV2626001AV2026,BAY-04,324,,,,\nRO-00009,2026-04-25,IV7022001AV2022,BAY-01,11319,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00009,2026-04-25,IV7022001AV2022,BAY-01,11319,DRV_10IN,U0C20,Lost communication with driver instrument panel,SPORADIC\nRO-00070,2026-05-04,IV7026001AV2026,BAY-01,325,,,,\nRO-00096,2026-05-27,IV2624001AV2024,BAY-01,4067,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00040,2026-05-28,IV7023002AV2023,BAY-02,8689,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00109,2026-05-29,IV2625003AV2025,BAY-02,1998,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00064,2026-05-30,IV7025001AV2025,BAY-01,3583,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00061,2026-06-25,IV7024003AV2024,BAY-07,3425,,,,\nRO-00078,2026-06-30,IV2623001AV2023,BAY-01,10181,,,,\nRO-00107,2026-07-05,IV2625002AV2025,BAY-01,2811,,,,\nRO-00100,2026-07-09,IV2624002AV2024,BAY-07,5747,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00100,2026-07-09,IV2624002AV2024,BAY-07,5747,APU_C_STD,P0A10,,SPORADIC\nRO-00100,2026-07-09,IV2624002AV2024,BAY-07,5747,DRV_10IN,B1AA0,,SPORADIC\nRO-00091,2026-07-12,IV2623003AV2023,BAY-04,5129,,,,\nRO-00026,2026-07-24,IV7022003AV2022,BAY-07,10182,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00069,2026-07-26,IV7025003AV2025,BAY-04,2073,,,,\nRO-00046,2026-07-27,IV7023003AV2023,BAY-04,6731,,,,\nRO-00067,2026-08-05,IV7025002AV2025,BAY-02,3363,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00067,2026-08-05,IV7025002AV2025,BAY-02,3363,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00112,2026-08-26,IV2626002AV2026,BAY-01,350,,,,\nRO-00071,2026-09-01,IV7026002AV2026,BAY-02,446,FSS_C_REDUNDANT,B0B60,Suppression agent bottle pressure below minimum,SPORADIC\nRO-00104,2026-09-06,IV2625001AV2025,BAY-07,4817,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00057,2026-09-24,IV7024002AV2024,BAY-02,5853,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00111,2026-09-26,IV2626001AV2026,BAY-04,1199,,,,\nRO-00018,2026-09-29,IV7022002AV2022,BAY-02,9303,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00018,2026-09-29,IV7022002AV2022,BAY-02,9303,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00034,2026-10-02,IV7023001AV2023,BAY-07,6521,,,,\nRO-00052,2026-10-04,IV7024001AV2024,BAY-01,5246,,,,\nRO-00085,2026-10-07,IV2623002AV2023,BAY-02,6731,NBC_C_OVP,B1A60,Crew compartment overpressure below minimum,STATIC\nRO-00085,2026-10-07,IV2623002AV2023,BAY-02,6731,FSS_C_REDUNDANT,B1A70,Fire suppression discharge latency above limit,SPORADIC\nRO-00085,2026-10-07,IV2623002AV2023,BAY-02,6731,VCM_MASTER,U0B32,Lost communication with the fire control computer,SPORADIC\n", "issues": "issue_key,vehicle_type,title,description,status,priority,created,found_on_vin,affected_variant,fault_code\nIV26-1040,IV-26,APU fails to sustain silent watch load,APU_C_STD trips on overcurrent after ~90 minutes of silent watch; battery cut-off follows well short of the 8-hour requirement.,Open,Medium,2023-10-24,IV2623001AV2023,APU_C_STD,P0A10\nIV26-1046,IV-26,Crew egress interlock blocks hatch after power loss,\"CSM_PRIME leaves the egress interlock engaged when 28 V drops out, so the hatch cannot be released manually.\",Open,High,2023-10-29,IV2623001AV2023,CSM_PRIME,B1A71\nIV26-1045,IV-26,Fire suppression discharge latency above limit,FSS_C_REDUNDANT measures 310 ms from detection to discharge; spec calls for 180 ms.,Open,High,2023-11-20,IV2623001AV2023,FSS_C_REDUNDANT,B1A70\nIV26-1051,IV-26,Driver panel freeze on language switch,DRV_10IN UI thread blocks for 4 s when the crew display switches between the German and English locales.,In Progress,Low,2023-12-08,IV2623001AV2023,DRV_10IN,B1AA0\nIV70-1012,IV-70,Crew egress interlock blocks hatch after power loss,\"CSM_PRIME leaves the egress interlock engaged when 28 V drops out, so the hatch cannot be released manually.\",Open,High,2023-12-13,IV7022003AV2022,CSM_PRIME,B1A71\nIV70-1010,IV-70,Filter saturation warning latches after replacement,NBC_C_OVP keeps the saturation warning raised after a filter change until a full power cycle.,Open,Low,2024-04-15,IV7022001AV2022,NBC_C_OVP,B1A61\nIV70-1001,IV-70,APU fails to sustain silent watch load,APU_C_STD trips on overcurrent after ~90 minutes of silent watch; battery cut-off follows well short of the 8-hour requirement.,Verified,Medium,2024-04-24,IV7023001AV2023,APU_C_STD,P0A10\nIV70-1011,IV-70,Fire suppression discharge latency above limit,FSS_C_REDUNDANT measures 310 ms from detection to discharge; spec calls for 180 ms.,Open,High,2024-04-29,IV7024001AV2024,FSS_C_REDUNDANT,B1A70\nIV26-1068,IV-26,Fire suppression discharge latency above limit (recurring),Recurrence: FSS_C_REDUNDANT measures 310 ms from detection to discharge; spec calls for 180 ms.,In Progress,High,2024-05-27,IV2623002AV2023,FSS_C_REDUNDANT,B1A70\nIV26-1044,IV-26,Filter saturation warning latches after replacement,NBC_C_OVP keeps the saturation warning raised after a filter change until a full power cycle.,Open,Low,2024-07-28,IV2623002AV2023,NBC_C_OVP,B1A61\nIV26-1052,IV-26,Load shed drops weapon station sight heater before comfort loads,\"VCM_MASTER sheds the weapon station sight heater ahead of crew comfort loads, fogging the RWS_A_LIGHT thermal channel in cold conditions.\",Verified,Medium,2024-09-30,IV2623002AV2023,VCM_MASTER,P1AB1\nIV70-1017,IV-70,Driver panel freeze on language switch,DRV_10IN UI thread blocks for 4 s when the crew display switches between the German and English locales.,Open,Low,2025-02-24,IV7024001AV2024,DRV_10IN,B1AA0\nIV26-1059,IV-26,Driver panel freeze on language switch (recurring),Recurrence: DRV_10IN UI thread blocks for 4 s when the crew display switches between the German and English locales.,In Progress,Low,2025-04-25,IV2623002AV2023,DRV_10IN,B1AA0\nIV70-1018,IV-70,Load shed drops sight heater before comfort loads,\"VCM_MASTER sheds the TIS_S_FWD sight heater ahead of crew comfort loads, fogging the thermal optics in cold conditions.\",Open,Medium,2025-06-14,IV7024001AV2024,VCM_MASTER,P1AB0\nIV26-1043,IV-26,Overpressure drops below limit at high fan load,NBC_C_OVP holds only 160 Pa at maximum fan speed; spec calls for at least 200 Pa.,Verified,Critical,2025-08-22,IV2624001AV2024,NBC_C_OVP,B1A60\nIV70-1009,IV-70,Overpressure drops below limit at high fan load,NBC_C_OVP holds only 160 Pa at maximum fan speed; spec calls for at least 200 Pa.,Open,High,2025-12-15,IV7025003AV2025,NBC_C_OVP,B1A60\nIV26-1062,IV-26,Load shed drops weapon station sight heater before comfort loads (recurring),\"Recurrence: VCM_MASTER sheds the weapon station sight heater ahead of crew comfort loads, fogging the RWS_A_LIGHT thermal channel in cold conditions.\",In Progress,Medium,2025-12-16,IV2623001AV2023,VCM_MASTER,P1AB1\nIV70-1057,IV-70,Load shed drops sight heater before comfort loads (recurring),\"Recurrence: VCM_MASTER sheds the TIS_S_FWD sight heater ahead of crew comfort loads, fogging the thermal optics in cold conditions.\",Open,Medium,2026-05-27,IV7023002AV2023,VCM_MASTER,P1AB0\n"}}</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SAFE = {B1A60:'Overpressure', B1A70:'Fire suppression', B1A71:'Hatch interlock'};
+const DATA_FILE = 'fleet-data.json';
+const LS_KEY = 'ironvale-fleet-import-v1';
+// ---------- usage tracking (GoatCounter) ----------
+// Counts page opens, plus events for vehicle opens, filters, search, imports and exports.
+// Stays off unless a real code is set AND the page is served over https on a trackHosts host
+// as the top-level page, so it never runs inside Claude, from a local file or on localhost.
+const GC = window.wsGC || null;
+const toPath = (ev, p = {}) => {
+  const clean = v => String(v === '' ? 'all' : v).replace(/[^A-Za-z0-9._+-]+/g, '-').slice(0, 60);
+  if (ev === 'vehicle_open') return `vehicle/${clean(p.hull_no)}`;
+  if (ev === 'filter'){ const k = Object.keys(p)[0]; return `filter/${clean(k)}/${clean(p[k])}`; }
+  if (ev === 'import') return `import/ok/${clean((p.tables || []).join('+'))}`;
+  if (ev === 'export') return `export/${clean(p.kind)}`;
+  if (ev === 'page' || ev === 'slider') return `${ev}/${clean(p.id)}`;
+  return ev.replace(/_/g, '/');
+};
+const track = window.fleetTrack = window.fleetTrack || function(event, props){ try { if (GC) GC.send(toPath(event, props), event.replace(/_/g, ' ')); } catch (e) {} };
+
+// What each export must contain. Files are recognised by their header row, not their name.
+const SCHEMA = {
+  vehicles:{label:'Fleet register', file:'vehicles.csv', req:['hull_no','vin','type','configuration','delivered','site'], key:'hull_no'},
+  bom:{label:'Engineering BOM', file:'engineering_bom.csv', req:['configuration','valid_from','valid_to','family','component','variant_code','part_number']},
+  changes:{label:'Field change log', file:'field_changes.csv', req:['hull_no','date','action','part_number']},
+  readouts:{label:'Test-bay readouts', file:'readouts.csv', req:['session_id','date','vin','test_bay','ecu_variant','fault_code']},
+  issues:{label:'Issue tracker', file:'issues.csv', req:['issue_key','title','status','found_on_vin','affected_variant','fault_code']}
+};
+const IDS = Object.keys(SCHEMA);
+
+// ---------- CSV ----------
+function parseCSV(text){
+  text = String(text).replace(/^﻿/, '');
+  const first = text.split(/\r?\n/, 1)[0] || '';
+  const delim = [',',';','\t'].map(d => [d, first.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (q){
+      if (ch === '"'){ if (text[i+1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === delim){ row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r'){ if (ch === '\r' && text[i+1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  const body = rows.filter(r => r.some(c => c.trim() !== ''));
+  if (!body.length) return {header:[], rows:[], unclosed:q};
+  const header = body[0].map(h => h.trim().toLowerCase().replace(/\s+/g, '_'));
+  const out = body.slice(1).map((r, n) => { const o = {__line:n + 2, __cells:r.length}; header.forEach((h, i) => o[h] = (r[i] ?? '').trim()); return o; });
+  return {header, rows:out, unclosed:q, width:header.length};
+}
+function identify(header){
+  let best = null;
+  IDS.forEach(id => {
+    const req = SCHEMA[id].req, have = req.filter(c => header.includes(c)).length;
+    if (!best || have / req.length > best.score) best = {id, score:have / req.length, missing:req.filter(c => !header.includes(c))};
+  });
+  return best;
+}
+
+// ---------- model ----------
+function model(D){
+  const V = D.vehicles, B = D.bom, C = D.changes, R = D.readouts, I = D.issues;
+  const varOfPn = {}, famOfVar = {}, compOfFam = {};
+  B.forEach(b => { varOfPn[b.part_number] = b.variant_code; famOfVar[b.variant_code] = b.family; compOfFam[b.family] = b.component; });
+  const comp = v => compOfFam[famOfVar[v]] || v || 'Unknown part';
+  const textOf = {};
+  R.forEach(r => { if (r.fault_code && r.fault_text) textOf[r.fault_code] = r.fault_text; });
+  I.forEach(i => { if (i.fault_code && !textOf[i.fault_code]) textOf[i.fault_code] = (i.title || '').replace(/ \(recurring\)$/, ''); });
+  const vehicles = V.map(v => {
+    let bom = B.filter(b => b.configuration === v.configuration && b.valid_from <= v.delivered && (!b.valid_to || v.delivered < b.valid_to));
+    if (!bom.length) bom = B.filter(b => b.configuration === v.configuration);
+    const design = {}, cur = {};
+    bom.forEach(b => { design[b.family] = {pn:b.part_number, variant:b.variant_code}; cur[b.family] = {pn:b.part_number, variant:b.variant_code}; });
+    const log = C.filter(c => c.hull_no === v.hull_no).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.action.toUpperCase() === 'REMOVE' ? -1 : 1));
+    const removed = {}, swaps = [], events = [];
+    log.forEach(c => {
+      const variant = varOfPn[c.part_number] || c.part_number, fam = famOfVar[variant] || c.part_number;
+      if (c.action.toUpperCase() === 'REMOVE'){ removed[fam] = c.part_number; return; }
+      events.push(c);
+      if (removed[fam] === c.part_number) swaps.push({fam, comp:compOfFam[fam] || fam, date:c.date, remark:c.remark || '', variant});
+      else cur[fam] = {pn:c.part_number, variant, since:c.date, remark:c.remark || ''};
+      delete removed[fam];
+    });
+    const rd = R.filter(r => r.vin === v.vin).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const mods = Object.keys(cur).filter(f => !design[f] || cur[f].pn !== design[f].pn).map(f => {
+      const proof = rd.find(r => r.ecu_variant === cur[f].variant && r.date >= (cur[f].since || ''));
+      return {fam:f, comp:compOfFam[f] || f, from:design[f] ? design[f].variant : 'not in design', to:cur[f].variant, date:cur[f].since, remark:cur[f].remark, proof:proof ? proof.date : ''};
+    });
+    const drift = [];
+    rd.forEach(r => { const f = famOfVar[r.ecu_variant]; if (f && cur[f] && cur[f].variant !== r.ecu_variant && !drift.some(d => d.variant === r.ecu_variant)) drift.push({variant:r.ecu_variant, recorded:cur[f].variant, date:r.date}); });
+    const fm = {};
+    rd.filter(r => r.fault_code).forEach(r => {
+      const x = fm[r.fault_code] = fm[r.fault_code] || {code:r.fault_code, variant:r.ecu_variant, n:0, last:r.date, issues:[]};
+      x.n++; x.last = r.date; if (!x.variant) x.variant = r.ecu_variant;
+    });
+    const found = I.filter(i => i.found_on_vin === v.vin);
+    found.forEach(i => { if (!i.fault_code) return; const x = fm[i.fault_code] = fm[i.fault_code] || {code:i.fault_code, variant:i.affected_variant, n:0, last:'', issues:[]}; x.issues.push(i); if (!x.variant) x.variant = i.affected_variant; });
+    const faults = Object.values(fm).map(x => { const wm = mods.find(m => m.fam === famOfVar[x.variant]);
+        return {...x, comp:comp(x.variant), text:textOf[x.code] || '', safe:!!SAFE[x.code], wrong:wm ? {listed:wm.from, fitted:wm.to} : null}; })
+      .sort((a, b) => (!!b.wrong - !!a.wrong) || (b.safe - a.safe) || (b.n - a.n) || a.code.localeCompare(b.code));
+    const fitted = Object.values(cur).map(c => c.variant);
+    const exposed = I.filter(i => fitted.includes(i.affected_variant));
+    const downDays = log.reduce((t, c) => t + (parseFloat(c.vehicle_down_days) || 0), 0);
+    const laborH = log.reduce((t, c) => t + (parseFloat(c.labor_hours) || 0), 0);
+    return {...v, design, cur, mods, swaps, events, drift, readouts:rd, faults, found, exposed, odo:+v.odometer_km || 0, downDays, laborH, changeRows:log};
+  });
+  const sites = [...new Set(V.map(v => v.site))].sort();
+  const types = [...new Set(V.map(v => v.type))].sort();
+  const codeList = [...new Set(R.filter(r => r.fault_code).map(r => r.fault_code))];
+  const codes = codeList.map(code => {
+    const variant = (R.find(r => r.fault_code === code && r.ecu_variant) || {}).ecu_variant || '';
+    const showing = vehicles.filter(v => v.readouts.some(r => r.fault_code === code));
+    const row = {code, component:comp(variant), safe:!!SAFE[code], text:textOf[code] || '', by:{}};
+    sites.forEach(s => row.by[s] = showing.filter(v => v.site === s).length);
+    row.showing = showing.length;
+    row.wrong = vehicles.filter(v => v.faults.some(f => f.code === code && f.wrong)).map(v => v.hull_no);
+    row.fitted = vehicles.filter(v => Object.values(v.cur).some(c => c.variant === variant)).length;
+    row.tracker = I.filter(i => i.fault_code === code).map(i => `${i.issue_key} ${i.status}`).join(', ');
+    return row;
+  }).sort((a, b) => (b.wrong.length - a.wrong.length) || (b.safe - a.safe) || b.showing - a.showing || a.code.localeCompare(b.code));
+  const kpi = {vehicles:vehicles.length, sites:sites.length, modified:vehicles.filter(v => v.mods.length).length,
+    safety:vehicles.filter(v => v.faults.some(f => f.safe)).length, wrongPart:vehicles.filter(v => v.faults.some(f => f.wrong)).length, untracked:codes.filter(c => !c.tracker).length};
+  const asOf = [...R.map(r => r.date), ...C.map(c => c.date), ...I.map(i => i.created || '')].filter(Boolean).sort().pop() || '';
+  const siteSize = Object.fromEntries(sites.map(s => [s, vehicles.filter(v => v.site === s).length]));
+  return {vehicles, sites, types, codes, kpi, comp, compOfFam, asOf, siteSize};
+}
+
+// ---------- checks on a candidate data set ----------
+function crossCheck(D){
+  const warn = [];
+  const hulls = new Set(D.vehicles.map(v => v.hull_no)), vins = new Set(D.vehicles.map(v => v.vin));
+  const dupH = D.vehicles.map(v => v.hull_no).filter((h, i, a) => a.indexOf(h) !== i);
+  const dupV = D.vehicles.map(v => v.vin).filter((h, i, a) => a.indexOf(h) !== i);
+  const blank = D.vehicles.filter(v => !v.hull_no || !v.vin);
+  const errs = [];
+  if (!D.vehicles.length) errs.push('The fleet register has no vehicles.');
+  if (blank.length) errs.push(`Fleet register: ${blank.length} row(s) without a hull number or VIN (line ${blank.map(v => v.__line).join(', ')}).`);
+  if (dupH.length) errs.push(`Fleet register: hull number listed twice: ${[...new Set(dupH)].join(', ')}.`);
+  if (dupV.length) errs.push(`Fleet register: VIN listed twice: ${[...new Set(dupV)].join(', ')}.`);
+  const configs = new Set(D.bom.map(b => b.configuration)), pns = new Set(D.bom.map(b => b.part_number));
+  const noCfg = [...new Set(D.vehicles.filter(v => !configs.has(v.configuration)).map(v => v.configuration))];
+  if (noCfg.length) warn.push(`Configuration not in the BOM, so its as-designed parts are unknown: ${noCfg.join(', ')}.`);
+  const h1 = [...new Set(D.changes.filter(c => !hulls.has(c.hull_no)).map(c => c.hull_no))];
+  if (h1.length) warn.push(`Field changes for hull numbers not in vehicles.csv (ignored): ${h1.join(', ')}.`);
+  const p1 = [...new Set(D.changes.filter(c => !pns.has(c.part_number)).map(c => c.part_number))];
+  if (p1.length) warn.push(`Field changes use part numbers not in the BOM (shown as the part number): ${p1.join(', ')}.`);
+  const badAct = D.changes.filter(c => !/^(REMOVE|INSTALL)$/i.test(c.action));
+  if (badAct.length) warn.push(`Field changes with an action other than REMOVE or INSTALL on line ${badAct.map(c => c.__line).join(', ')}: treated as INSTALL.`);
+  const v1 = [...new Set(D.readouts.filter(r => !vins.has(r.vin)).map(r => r.vin))];
+  if (v1.length) warn.push(`Readouts for VINs not in vehicles.csv (ignored): ${v1.join(', ')}.`);
+  const v2 = [...new Set(D.issues.filter(i => i.found_on_vin && !vins.has(i.found_on_vin)).map(i => i.found_on_vin))];
+  if (v2.length) warn.push(`Tracker issues found on VINs not in the register: ${v2.join(', ')}.`);
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const badDates = [['Fleet register', D.vehicles, 'delivered'], ['Field change log', D.changes, 'date'], ['Test-bay readouts', D.readouts, 'date']]
+    .map(([l, rows, f]) => [l, rows.filter(r => r[f] && !dateRe.test(r[f]))]).filter(x => x[1].length);
+  badDates.forEach(([l, rows]) => warn.push(`${l}: ${rows.length} date(s) not in YYYY-MM-DD form (line ${rows.slice(0, 5).map(r => r.__line).join(', ')}${rows.length > 5 ? '…' : ''}); dates are compared as text, so ordering may be off.`));
+  return {errs, warn};
+}
+
+// ---------- state ----------
+let base = null;      // published data {meta, files:{id:csvText}}
+let cur = null;       // data in view {meta, files}
+let prev = null;      // data before the last import, for undo
+let D = null, M = null, changed = null;
+const F = {id:'both', site:'', type:'', build:'', safe:false, q:'', onlyNew:false};
+let sel = null;
+
+function toTables(files){ const o = {}; IDS.forEach(id => o[id] = parseCSV(files[id] || '').rows); return o; }
+function setData(pkg, diffFrom){
+  cur = pkg; D = toTables(pkg.files);
+  const old = M; M = model(D);
+  changed = diffFrom ? diff(old, M) : null;
+  if (sel && !M.vehicles.some(v => v.hull_no === sel)) sel = null;
+  renderAll();
+}
+
+// ---------- diff for "what changed" ----------
+function diff(a, b){
+  if (!a) return null;
+  const byA = Object.fromEntries(a.vehicles.map(v => [v.hull_no, v]));
+  const out = {added:[], removed:[], nowMod:[], newCodes:[], moved:[], hulls:new Set(), kpi:{}};
+  b.vehicles.forEach(v => {
+    const o = byA[v.hull_no];
+    if (!o){ out.added.push(v.hull_no); out.hulls.add(v.hull_no); return; }
+    if (o.site !== v.site){ out.moved.push(`${v.hull_no} ${o.site} → ${v.site}`); out.hulls.add(v.hull_no); }
+    const om = new Set(o.mods.map(m => m.fam + m.to));
+    v.mods.filter(m => !om.has(m.fam + m.to)).forEach(m => { out.nowMod.push(`${v.hull_no}: ${m.comp} ${m.from} → ${m.to}`); out.hulls.add(v.hull_no); });
+    const oc = Object.fromEntries(o.faults.map(f => [f.code, f.n + f.issues.length]));
+    v.faults.filter(f => !(f.code in oc) || oc[f.code] < f.n + f.issues.length).forEach(f => { out.newCodes.push(`${v.hull_no}: ${f.code}${f.code in oc ? ' (new sighting)' : ' (first time)'}`); out.hulls.add(v.hull_no); });
+  });
+  const bh = new Set(b.vehicles.map(v => v.hull_no));
+  a.vehicles.forEach(v => { if (!bh.has(v.hull_no)) out.removed.push(v.hull_no); });
+  Object.keys(b.kpi).forEach(k => out.kpi[k] = b.kpi[k] - a.kpi[k]);
+  return out;
+}
+
+// ---------- render ----------
+const idHtml = v => F.id === 'vin' ? `<span class="vin">${esc(v.vin)}</span>`
+  : F.id === 'hull' ? `<span class="only"><span class="hull">${esc(v.hull_no)}</span></span>`
+  : `<span class="vin">${esc(v.vin)}</span><span class="hull">${esc(v.hull_no)}</span>`;
+const fmtD = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? s : d.toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'}); };
+
+function renderSrc(){
+  const m = cur.meta || {};
+  const imported = m.origin === 'import';
+  $('src').innerHTML = `${imported ? '<span class="pill warn">Imported, not published</span>' : '<span class="pill ok">Published data</span>'}
+    <span>${imported ? `Imported <b>${esc(fmtD(m.imported_at))}</b>` : m.exported_at ? `Exported <b>${esc(fmtD(m.exported_at))}</b>` : `<b>${esc(m.label || 'Candidate pack data')}</b>`}</span>
+    <span>Latest record <b>${esc(M.asOf || '—')}</b></span>
+    <span>${IDS.map(id => `${esc(SCHEMA[id].label)} <b>${D[id].length}</b>`).join(' · ')}</span>`;
+  $('bUndo').hidden = !prev;
+  $('bReset').hidden = !imported;
+  $('fNewL').hidden = !changed || !changed.hulls.size;
+  if ($('fNewL').hidden){ F.onlyNew = false; $('fNew').checked = false; }
+}
+function delta(k){
+  if (!changed || !changed.kpi[k]) return '';
+  const d = changed.kpi[k];
+  return `<span class="d" style="color:var(--warn)">${d > 0 ? '+' : '−'}${Math.abs(d)} since import</span>`;
+}
+function renderKpi(){
+  const k = M.kpi;
+  $('kVeh').innerHTML = esc(k.vehicles) + delta('vehicles');
+  $('kSites').textContent = `Across ${k.sites} site${k.sites === 1 ? '' : 's'}`;
+  $('kMod').innerHTML = esc(k.modified) + delta('modified');
+  $('kModS').textContent = k.modified ? `vehicles.csv still lists them as built. A CBRN filter set ordered from it for a retrofitted tank is wrong, and the tank stands about ${orderDays()} days longer (${money(orderDays() * A.penalty)}).` : 'vehicles.csv still lists them as built';
+  $('kWp').innerHTML = esc(k.wrongPart) + delta('wrongPart');
+  { const wv = M.vehicles.filter(v => v.faults.some(f => f.wrong)), cnt = {};
+    wv.forEach(v => v.faults.filter(f => f.wrong).forEach(f => cnt[f.code] = (cnt[f.code] || 0) + 1));
+    $('kWpS').textContent = wv.length ? `Vehicles with a fault on a part that vehicles.csv lists wrongly (${Object.entries(cnt).map(([c, n]) => `${c} on ${n}`).join(', ')}). A repair ordered from vehicles.csv gets parts for the old unit.` : 'No faults on parts that vehicles.csv lists wrongly.'; }
+  $('kUnt').innerHTML = esc(k.untracked) + delta('untracked');
+  const mods = M.vehicles.filter(v => v.mods.length), top = M.codes.find(c => c.safe);
+  const p = [mods.length ? `${mods.length} of ${k.vehicles} vehicles no longer match the build vehicles.csv lists for them (${mods.map(v => v.hull_no).join(', ')}). Parts ordered from vehicles.csv for these vehicles are for a unit that is no longer fitted.` : `All ${k.vehicles} vehicles match the build vehicles.csv lists for them.`];
+  $('lede').textContent = p.join(' ');
+}
+const Q_VARIANT = 'NBC_C_OVP', Q_TYPE = 'IV-70';
+function renderQ(){
+  const has = v => Object.values(v.cur).some(c => c.variant === Q_VARIANT);
+  const tanks = M.vehicles.filter(v => v.type === Q_TYPE), ovp = tanks.filter(has);
+  const wrong = ovp.filter(v => v.mods.some(x => x.to === Q_VARIANT)).sort((a, b) => a.hull_no.localeCompare(b.hull_no));
+  const allOvp = M.vehicles.filter(has).length;
+  const rows = wrong.map(v => { const m = v.mods.find(x => x.to === Q_VARIANT);
+    return `<tr><td><b>${esc(v.vin)}</b><span class="hull">${esc(v.hull_no)}</span></td><td>${esc(v.site)}</td><td>${esc(v.configuration)} (old unit, ${esc(m.from)})</td><td><b>${esc(Q_VARIANT)}</b> since ${esc(m.date || '?')}<span class="hull">field_changes.csv: ${esc(m.remark || 'install')}</span></td><td>${m.proof ? `<span class="ok2">Yes</span>, bay readout ${esc(m.proof)}` : 'No bay readout yet'}</td></tr>`; }).join('');
+  $('qAns').innerHTML = `<div class="ans">
+      <div><b class="or">${ovp.length} of ${tanks.length}</b><span>${esc(Q_TYPE)} tanks have the overpressure unit (${esc(Q_VARIANT)}) today. The other ${tanks.length - ovp.length} still have the old unit.</span></div>
+      <div><b class="or">${wrong.length}</b><span>of those ${ovp.length} are listed in vehicles.csv with a build that has the old unit. Parts ordered from vehicles.csv for them are wrong.</span></div>
+      <div><b>${allOvp} of ${M.vehicles.length}</b><span>vehicles of both types carry the overpressure unit, counting field changes.</span></div>
+    </div>
+    ${wrong.length ? `<div class="tw"><table><thead><tr><th>Vehicle</th><th>Site</th><th>vehicles.csv says</th><th>Fitted today</th><th>Confirmed by test bay</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    <p class="note" style="margin:10px 0 12px">How: the build from engineering_bom.csv for each vehicle's configuration and delivery date, then every remove and install in field_changes.csv in date order. "Confirmed" means a later test-bay readout reported the new unit. Updates on import.</p>
+    <div class="btns"><button class="btn pri" id="qShow" type="button">Show the ${ovp.length} tanks in the vehicle list</button></div>`;
+  $('qShow').onclick = () => { F.q = Q_VARIANT; F.type = Q_TYPE; $('fQ').value = Q_VARIANT; $('fType').value = Q_TYPE; renderVt(); renderDet(); showPage('mapper'); track('question_show', {}); };
+}
+function renderMx(){
+  const s = M.sites, max = Math.max(1, ...M.codes.flatMap(r => s.map(x => r.by[x])));
+  $('mx').innerHTML = `<thead><tr><th>Code</th><th>Fault</th><th>Part</th>${s.map(x => `<th class="num">${esc(x)}</th>`).join('')}<th class="num">Showing</th><th class="num">Fitted</th><th>On vehicles where vehicles.csv lists the wrong part</th><th>Tracker issues</th></tr></thead><tbody>${
+    M.codes.map(r => `<tr class="${r.safe ? 'safe' : ''}${r.wrong.length ? ' wp' : ''}"><td class="c">${esc(r.code)}</td><td>${esc(r.text || 'No text in readout')}</td><td>${esc(r.component)}</td>${s.map(x => `<td class="num${r.by[x] ? ' hot' : ''}" style="--h:${(r.by[x] / max).toFixed(2)}">${r.by[x] || '<span class="none">0</span>'}</td>`).join('')}<td class="num"><b>${r.showing}</b></td><td class="num">${r.fitted}</td><td>${r.wrong.length ? `<span class="tag wp" style="margin:0">${r.wrong.length} wrong part</span> ${esc(r.wrong.join(', '))}` : '<span class="none">—</span>'}</td><td>${r.tracker ? esc(r.tracker) : '<span class="tag s">Not in tracker</span>'}</td></tr>`).join('') || `<tr><td colspan="${7 + s.length}" class="none">No fault codes in the readouts.</td></tr>`}</tbody>`;
+}
+function fillSelect(el, label, list, val){
+  el.innerHTML = `<option value="">${esc(label)}</option>` + list.map(x => `<option>${esc(x)}</option>`).join('');
+  el.value = list.includes(val) ? val : '';
+}
+function filtered(){
+  const q = F.q.trim().toLowerCase();
+  return M.vehicles.filter(v => (!F.site || v.site === F.site) && (!F.type || v.type === F.type)
+    && (!F.build || (v.mods.length ? 'Modified' : 'As designed') === F.build)
+    && (!F.safe || v.faults.some(x => x.safe))
+    && (!F.onlyNew || (changed && changed.hulls.has(v.hull_no)))
+    && (!q || [v.vin, v.hull_no, v.configuration, v.site, ...v.faults.map(x => x.code + ' ' + x.comp + ' ' + x.text), ...v.mods.map(x => x.comp + ' ' + x.to), ...Object.values(v.cur).map(c => c.variant + ' ' + c.pn)].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => a.site.localeCompare(b.site) || a.hull_no.localeCompare(b.hull_no));
+}
+function renderVt(){
+  F.site = M.sites.includes(F.site) ? F.site : ''; F.type = M.types.includes(F.type) ? F.type : '';
+  const rows = filtered();
+  $('cnt').textContent = rows.length === M.vehicles.length ? `Showing all ${rows.length} vehicles` : `Showing ${rows.length} of ${M.vehicles.length} vehicles`;
+  if (!sel){ const f = rows.find(v => v.mods.length) || rows[0]; sel = f && f.hull_no; }
+  const nh = changed ? changed.hulls : new Set();
+  $('vt').innerHTML = `<thead><tr><th>Vehicle</th><th>Site</th><th>Build</th><th>Modifications</th><th>Issues (fault codes)</th><th>Component involved</th></tr></thead><tbody>${rows.map(v => {
+    const mods = v.mods.map(x => `<span class="ml"><b>${esc(x.comp)}</b>: ${esc(x.from)} → <b>${esc(x.to)}</b><span class="sub">${esc(x.date)}${x.remark ? ', ' + esc(x.remark) : ''}${x.proof ? `. Confirmed by bay readout ${esc(x.proof)}` : ''}</span></span>`).join('')
+      + v.swaps.map(x => `<span class="ml sub">${esc(x.comp)} replaced like-for-like ${esc(x.date)} (repair, not a mod)</span>`).join('')
+      + v.drift.map(x => `<span class="ml"><span class="tag s">Check</span> Bay reports ${esc(x.variant)}, records say ${esc(x.recorded)}</span>`).join('');
+    const codes = v.faults.map(x => `<span class="code${x.safe ? ' safe' : ''}${x.wrong ? ' wp' : ''}"><span class="c">${esc(x.code)}</span> ${esc(x.text || 'No fault text')}${x.wrong ? `<span class="tag wp">wrong part in vehicles.csv: ${esc(x.wrong.listed)}, fitted ${esc(x.wrong.fitted)}</span>` : ''}${x.n ? `<span class="tag">bay ×${x.n}</span>` : ''}${x.issues.map(i => `<span class="tag">${esc(i.issue_key)}</span>`).join('')}</span>`).join('');
+    const comps = v.faults.map(x => `<span class="code">${esc(x.comp)}<span class="sub">${esc(x.variant || '')}</span></span>`).join('');
+    return `<tr data-k="${esc(v.hull_no)}" tabindex="0" class="${v.hull_no === sel ? 'on' : ''}${nh.has(v.hull_no) ? ' new' : ''}" aria-selected="${v.hull_no === sel}">
+      <td data-l="Vehicle">${idHtml(v)}${nh.has(v.hull_no) ? '<span class="tag n">Changed</span>' : ''}</td>
+      <td data-l="Site">${esc(v.site)}<span class="sub">${esc(v.type)}</span></td>
+      <td data-l="Build">${v.mods.length ? '<span class="badge mod">Modified</span>' : '<span class="badge ok">As designed</span>'}<span class="sub">Registered ${esc(v.configuration)}</span>${v.mods.length ? `<span class="risk">vehicles.csv is wrong${v.mods.some(m => m.fam === 'NBC') ? `: a CBRN filter order from it adds ~${orderDays()} days (${esc(money(orderDays() * A.penalty))})` : ''}</span>` : ''}</td>
+      <td data-l="Modifications">${mods || '<span class="none">None recorded</span>'}</td>
+      <td data-l="Issues">${codes || '<span class="none">No fault codes</span>'}</td>
+      <td data-l="Component">${comps || '<span class="none">—</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="none">No vehicle matches these filters.</td></tr>'}</tbody>`;
+}
+function renderDet(){
+  const v = M.vehicles.find(x => x.hull_no === sel), el = $('det');
+  if (!v){ el.innerHTML = '<p class="none">Pick a vehicle in the table to see what is fitted and its history.</p>'; return; }
+  const big = F.id === 'hull' ? `<h3>${esc(v.hull_no)}</h3>` : F.id === 'vin' ? `<h3>${esc(v.vin)}</h3>` : `<h3>${esc(v.vin)}</h3><span class="hull">${esc(v.hull_no)}</span>`;
+  const fams = Object.keys(v.cur).sort();
+  const fit = `<div class="tw"><table class="fit"><thead><tr><th>Part</th><th>As designed</th><th>Fitted today</th></tr></thead><tbody>${fams.map(f => {
+    const d = v.design[f], c = v.cur[f], chg = !d || d.pn !== c.pn;
+    return `<tr class="${chg ? 'chg' : ''}"><td>${esc(M.compOfFam[f] || f)}</td><td>${d ? esc(d.variant) : '—'}<span class="sub">${d ? esc(d.pn) : ''}</span></td><td>${chg ? '<b>' : ''}${esc(c.variant)}${chg ? '</b>' : ''}<span class="sub">${esc(c.pn)}${chg && c.since ? ` since ${esc(c.since)}` : ''}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="none">Configuration not found in the BOM.</td></tr>'}</tbody></table></div>`;
+  const ev = [{d:v.delivered, t:`Delivered as ${v.configuration}`}];
+  v.events.forEach(c => ev.push({d:c.date, t:`Field change: installed ${c.part_number}${c.remark ? '. ' + c.remark : ''}${c.labor_hours ? `. ${c.labor_hours} labour hours` : ''}${c.vehicle_down_days ? `, ${c.vehicle_down_days} days down` : ''}`}));
+  v.readouts.forEach(r => { if (r.fault_code) ev.push({d:r.date, t:`${r.test_bay} readout${r.odometer_km ? ` at ${(+r.odometer_km).toLocaleString('en-US')} km` : ''}: ${r.fault_code} ${r.fault_text || ''}${r.state ? ` (${r.state.toLowerCase()})` : ''}`, s:!!SAFE[r.fault_code]}); });
+  v.found.forEach(i => ev.push({d:i.created || '', t:`Tracker ${i.issue_key} raised from this vehicle: ${i.title} (${i.status}${i.priority ? ', ' + i.priority : ''})`, s:!!SAFE[i.fault_code]}));
+  ev.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+  const clean = v.readouts.filter(r => !r.fault_code).length;
+  const exp = v.exposed.filter(i => i.status !== 'Closed').sort((a, b) => (SAFE[b.fault_code] ? 1 : 0) - (SAFE[a.fault_code] ? 1 : 0));
+  const shows = new Set(v.faults.map(f => f.code));
+  el.innerHTML = `${big}
+    <div class="facts"><span>Site <b>${esc(v.site)}</b></span><span>Type <b>${esc(v.type)}</b></span><span>Registered <b>${esc(v.configuration)}</b></span><span>Delivered <b>${esc(v.delivered)}</b></span>${v.odometer_km ? `<span>Odometer <b>${v.odo.toLocaleString('en-US')} km</b></span>` : ''}<span>Bay sessions <b>${new Set(v.readouts.map(r => r.session_id)).size}</b> (${clean} clean, ${v.readouts.length - clean} fault code${v.readouts.length - clean === 1 ? '' : 's'} logged)</span>${v.source ? `<span>Source in vehicles.csv <b>${esc(v.source)}</b></span>` : ''}</div>
+    ${v.mods.length ? `<div class="wb">vehicles.csv lists this vehicle as ${esc(v.configuration)}, but the field change log shows ${v.mods.map(x => `the ${esc(x.comp)} changed to ${esc(x.to)}${x.date ? ' on ' + esc(x.date) : ''}`).join(' and ')}. Order parts for what is fitted today, not for the build in vehicles.csv.${v.mods.some(m => m.fam === 'NBC') ? ` A CBRN filter set ordered from vehicles.csv is the wrong one, and the tank stands about ${orderDays()} days longer, ${esc(money(orderDays() * A.penalty))} at the penalty rate.` : ''}${v.faults.some(f => f.wrong) ? ` Faults seen on this part: ${v.faults.filter(f => f.wrong).map(f => `<b>${esc(f.code)}</b> ${esc(f.text)}`).join(', ')}. Their repair parts must be for ${esc([...new Set(v.faults.filter(f => f.wrong).map(f => f.wrong.fitted))].join(', '))}, not ${esc([...new Set(v.faults.filter(f => f.wrong).map(f => f.wrong.listed))].join(', '))}.` : ''}</div>` : ''}
+    ${v.downDays || v.laborH ? `<div class="wb">Logged in the field change log: ${esc(num(v.downDays))} day${v.downDays === 1 ? '' : 's'} down (up to ${esc(money(v.downDays * A.penalty))} in penalties) and ${esc(num(v.laborH))} labour hours (${esc(money(v.laborH * A.techRate))}).</div>` : ''}
+    <div class="dg"><div><h4>Fitted today vs as designed</h4>${fit}</div>
+      <div><h4>History, newest first</h4><ul class="tl">${ev.map(x => `<li><span class="d">${esc(x.d)}</span><span${x.s ? ' class="s"' : ''}>${esc(x.t)}</span></li>`).join('')}</ul></div></div>
+    <h4>Tracker issues that apply to parts fitted on this vehicle</h4>
+    <p class="note">An issue found on one vehicle applies to every vehicle with the same part variant. "Seen here" means this vehicle has shown the code.</p>
+    <ul class="tl">${exp.map(i => `<li><span class="d">${esc(i.issue_key)}</span><span${SAFE[i.fault_code] ? ' class="s"' : ''}>${esc(i.fault_code)} ${esc(i.title)} <span class="tag">${esc(i.affected_variant)}</span><span class="tag">${esc(i.status)}</span>${shows.has(i.fault_code) ? '<span class="tag s">Seen here</span>' : ''}</span></li>`).join('') || '<li><span></span><span class="none">None</span></li>'}</ul>`;
+}
+// ---------- cost of time and downtime ----------
+const ASM = [
+  ['penalty', 'Penalty per vehicle-day below target ($)', 2500, 'Ingrid'],
+  ['avail', 'Guaranteed availability per site (%)', 90, 'Ingrid'],
+  ['penaltiesLastYear', 'Penalties paid fleet-wide last year ($)', 3100000, 'Ingrid'],
+  ['fleetSites', 'Sites in the fleet', 30, 'Ingrid'],
+  ['leadHours', 'Hours a site lead loses a week (half a day)', 4, 'Sven'],
+  ['weeks', 'Working weeks a year', 52, 'assumption'],
+  ['techRate', 'Technician hour, fully loaded ($)', 110, 'Sven'],
+  ['issuesYear', 'New issues a year, fleet-wide', 120, 'Tobias'],
+  ['knownShare', 'Share that turn out to be known (%)', 50, 'Tobias'],
+  ['daysPerKnown', 'Engineer-days to spot a known one', 2, 'Tobias'],
+  ['hoursPerDay', 'Hours in an engineer-day', 8, 'assumption'],
+  ['engRate', 'Engineering hour ($)', 135, 'Tobias'],
+  ['ordersYear', 'Wrong CBRN filter orders a year, fleet-wide, at about 40 retrofitted tanks', 25, 'Sven, from Ironvale logistics'],
+  ['affVeh', 'Affected tanks fleet-wide (retrofitted, vehicles.csv still lists old CBRN unit)', 40, 'Sven: about 40 early tanks retrofitted'],
+  ['leadWeeks', 'CBRN filter set lead time: extra weeks standing per wrong order', 3, 'Sven'],
+  ['brigadeWrong', 'Wrong CBRN filter orders in this brigade last year', 3, 'Sven']
+];
+const ASM_KEY = 'ironvale-fleet-assumptions-v1';
+const A = Object.fromEntries(ASM.map(a => [a[0], a[2]]));
+try { Object.assign(A, JSON.parse(localStorage.getItem(ASM_KEY) || '{}')); } catch (e) {}
+const money = n => { n = Math.round(n); const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? '$' + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : a >= 1e4 ? '$' + Math.round(a / 1e3) + 'k' : '$' + a.toLocaleString('en-US')); };
+const num = n => (Math.round(n * 10) / 10).toLocaleString('en-US');
+const orderDays = () => A.leadWeeks * 7;
+function costs(){
+  const f = {};
+  f.wrongOrders = A.affVeh * (A.ordersYear / 40);
+  f.wrongDays = f.wrongOrders * orderDays();
+  f.wrong = f.wrongDays * A.penalty;
+  f.leadH = A.fleetSites * A.leadHours * A.weeks;
+  f.lead = f.leadH * A.techRate;
+  f.recH = A.issuesYear * A.knownShare / 100 * A.daysPerKnown * A.hoursPerDay;
+  f.rec = f.recH * A.engRate;
+  f.labour = f.lead + f.rec;
+  f.total = f.labour + f.wrong;
+  f.staffH = f.leadH + f.recH;
+  return f;
+}
+function renderCost(){
+  const f = costs(), pen = A.penaltiesLastYear, max = Math.max(pen, f.wrong, f.lead, f.rec, 1);
+  const bar = (cls, v) => `<span class="track"><span class="fill ${cls}" style="width:${Math.max(1, v / max * 100).toFixed(1)}%"></span></span>`;
+  $('cTotal').innerHTML = `<small>up to </small>${esc(money(f.total))}<small> a year, and </small>${esc(num(f.wrongDays))}<small> vehicle-days standing + </small>${esc(num(f.staffH))}<small> staff hours</small>`;
+  $('cTotalNote').textContent = `Estimated from the interviews: about ${money(f.labour)} of staff time (${num(f.staffH)} hours) spent finding issues and deciding, plus up to ${money(f.wrong)} of penalties from ${num(f.wrongDays)} vehicle-days standing on wrong CBRN filter orders. Total penalties last year were ${money(pen)}.`;
+  $('cFleet').innerHTML = [
+    `<div class="br"><span class="t">Availability penalties paid last year</span><span class="v">${esc(money(pen))}<small>${esc(num(A.penalty ? pen / A.penalty : 0))} vehicle-days below target</small></span>${bar('tot', pen)}<span class="m">Reported by Ingrid: ${esc(money(A.penalty))} per vehicle-day below ${esc(A.avail)}% at a site.</span></div>`,
+    `<div class="br"><span class="t">Quality engineers spotting known problems</span><span class="v">${esc(money(f.rec))}<small>${esc(num(f.recH))} h</small></span>${bar('lab', f.rec)}<span class="m">${esc(num(f.recH))} engineer hours a year. ${esc(A.issuesYear)} issues × ${esc(A.knownShare)}% known × ${esc(A.daysPerKnown)} days × ${esc(A.hoursPerDay)} h = ${esc(num(f.recH))} h × ${esc(money(A.engRate))}.</span></div>`,
+    `<div class="br"><span class="m">Not counted: Ingrid's two staff spend about two days a week building the readiness report. That time is the customer's, not Ironvale's, and no rate was given.</span></div>`
+  ].join('');
+  // brigade, from the data
+  const veh = M.vehicles, wrongReg = veh.filter(v => v.mods.length);
+  const down = veh.reduce((t, v) => t + v.downDays, 0), lab = veh.reduce((t, v) => t + v.laborH, 0);
+  const downV = veh.filter(v => v.downDays).length;
+  const allowed = s => Math.floor(M.siteSize[s] * (100 - A.avail) / 100 + 1e-9);
+  const tight = M.sites.filter(s => allowed(s) === 0);
+  const nr = M.sites.map(s => { const n = veh.filter(v => v.site === s && v.faults.some(x => x.safe)).length; return {s, n, size:M.siteSize[s], over:Math.max(0, n - allowed(s))}; });
+  const overDays = nr.reduce((t, x) => t + x.over, 0);
+  const rows = [];
+  rows.push(`<div class="br"><span class="t">Standing days in the field change log</span><span class="v">${esc(money(down * A.penalty + lab * A.techRate))}<small>${esc(num(down))} vehicle-days, ${esc(num(lab))} h</small></span><span class="m">${esc(num(down))} vehicle-days down on ${downV} vehicle${downV === 1 ? '' : 's'}, up to ${esc(money(down * A.penalty))} at the penalty rate, plus ${esc(num(lab))} labour hours as logged (${esc(money(lab * A.techRate))}). The log only records the repair itself, not days spent waiting for parts.</span></div>`);
+  rows.push(`<div class="br"><span class="t">Sites where one vehicle down breaks ${esc(A.avail)}%</span><span class="v">${tight.length} of ${M.sites.length}</span><span class="m">${esc(M.sites.map(s => `${s}: ${M.siteSize[s]} vehicles, ${allowed(s)} may stand`).join('; '))}. ${tight.length === M.sites.length ? 'Here every standing day is a penalty day, so the upper bounds above are close to the real cost.' : ''}</span></div>`);
+  rows.push(`<div class="br hyp"><span class="t">What if every vehicle with a safety code stood down today <span class="prov hyp">What-if</span></span><span class="v">${esc(money(overDays * A.penalty))} a day<small>${overDays} vehicle-days a day</small></span><span class="m">Ingrid's rule: an open hatch, fire suppression or CBRN fault means the vehicle does not deploy. ${esc(nr.map(x => `${x.s}: ${x.n} of ${x.size}`).join('; '))}. That is ${overDays} vehicle-days below target per day, at ${esc(money(A.penalty))} each.</span></div>`);
+  $('cBrig').innerHTML = rows.join('');
+  // Sven's problem: the three most direct calculations
+  const sMax = Math.max(f.wrong, f.lead, 1), sbar = v => `<span class="track"><span class="fill sv2" style="width:${Math.max(1, v / sMax * 100).toFixed(1)}%"></span></span>`;
+  const bDays = A.brigadeWrong * orderDays();
+  $('sAff').value = A.affVeh; $('sAffV').textContent = num(A.affVeh);
+    $('cSven').innerHTML = [
+    `<div class="br"><span class="t">1. Fleet-wide: tanks standing on wrong CBRN filter orders, per year</span><span class="v">up to ${esc(money(f.wrong))}<small>${esc(num(f.wrongDays))} vehicle-days</small></span>${sbar(f.wrong)}<span class="m">${esc(num(f.wrongOrders))} wrong CBRN filter orders a year × ${esc(orderDays())} days = ${esc(num(f.wrongDays))} vehicle-days × ${esc(money(A.penalty))}. Ironvale logistics counts about 25 a year, via Sven. The slider gets the same number the other way: ${esc(num(A.affVeh))} affected tanks × ${esc(String(Math.round(A.ordersYear / 40 * 1000) / 1000))} wrong orders per tank a year = ${esc(num(f.wrongOrders))}. The 0.625 is Sven's two figures divided: about 25 wrong orders a year spread over the about 40 tanks that got the retrofit (25 ÷ 40). Each wrong order leaves the tank standing ${esc(orderDays())} days longer, the ${esc(A.leadWeeks)}-week lead time Sven gives for the right filter set, at ${esc(money(A.penalty))} a vehicle-day.${pen ? ` That is ${Math.round(f.wrong / pen * 100)}% of last year's ${esc(money(pen))} penalties.` : ''} Upper bound: a standing day only costs a penalty when the site is already at or below target.</span></div>`,
+    `<div class="br"><span class="t">2. This brigade: vehicles vehicles.csv gets wrong</span><span class="v">up to ${esc(money(bDays * A.penalty))}<small>${esc(num(bDays))} vehicle-days last year</small></span>${sbar(bDays * A.penalty)}<span class="m">${wrongReg.length} of ${veh.length} vehicles in the files${wrongReg.length ? ` (${esc(wrongReg.map(v => v.hull_no).join(', '))})` : ''} are listed with a component that is no longer fitted. Sven counted ${esc(A.brigadeWrong)} wrong filter orders for them last year × ${esc(orderDays())} days = ${esc(num(bDays))} vehicle-days × ${esc(money(A.penalty))}. The vehicle count comes from the files and updates on import; the order count is Sven's.</span></div>`,
+    `<div class="br"><span class="t">3. Site leads going to look what is really fitted, and deciding, per year</span><span class="v">${esc(money(f.lead))}<small>${esc(num(f.leadH))} staff hours</small></span>${sbar(f.lead)}<span class="m">${esc(A.fleetSites)} site leads × ${esc(A.leadHours)} h a week × ${esc(A.weeks)} weeks = ${esc(num(f.leadH))} h × ${esc(money(A.techRate))}. Sven: "to know what's actually in the vehicle, I go and look". His half day a week covers that hunting and the go-or-stay call; nobody timed them apart.</span></div>`
+  ].join('');
+}
+function setSlider(k, el){ const v = parseFloat(el.value); if (!isFinite(v)) return; A[k] = v; try { localStorage.setItem(ASM_KEY, JSON.stringify(A)); } catch (e) {}
+  const i = document.querySelector(`#asmGrid input[data-a="${k}"]`); if (i) i.value = v; renderCost(); }
+$('sAff').addEventListener('input', e => setSlider('affVeh', e.target));
+['sAff'].forEach(id => $(id).addEventListener('change', () => track('slider', {id})));
+function buildAsm(){
+  $('asmGrid').innerHTML = ASM.map(([k, l, d, who]) => `<label>${esc(l)} <span>(${esc(who)})</span><input type="number" min="0" step="any" inputmode="decimal" data-a="${esc(k)}" value="${esc(A[k])}"></label>`).join('');
+  $('asmGrid').querySelectorAll('input').forEach(i => i.addEventListener('input', () => {
+    const v = parseFloat(i.value); if (!isFinite(v) || v < 0) return;
+    A[i.dataset.a] = v; try { localStorage.setItem(ASM_KEY, JSON.stringify(A)); } catch (e) {}
+    renderCost(); renderKpi(); renderVt(); renderDet();
+  }));
+}
+$('asmReset').onclick = () => { ASM.forEach(a => A[a[0]] = a[2]); try { localStorage.removeItem(ASM_KEY); } catch (e) {} buildAsm(); renderCost(); renderKpi(); renderVt(); renderDet(); track('assumptions_reset', {}); };
+buildAsm();
+
+const PAGES = ['overview', 'faults', 'mapper'];
+function showPage(id, noTrack){
+  if (!PAGES.includes(id)) id = 'overview';
+  document.querySelectorAll('.page').forEach(el => el.hidden = el.dataset.page !== id);
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.page === id)));
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  window.scrollTo(0, 0);
+  if (!noTrack) track('page', {id});
+}
+document.querySelectorAll('.tabs button, [data-go]').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page || b.dataset.go)));
+window.addEventListener('hashchange', () => showPage(location.hash.slice(1), true));
+showPage(location.hash.slice(1), true);
+function renderAll(){
+  renderSrc(); renderQ(); renderKpi(); renderCost(); renderMx();
+  fillSelect($('fSite'), 'All sites', M.sites, F.site);
+  fillSelect($('fType'), 'All types', M.types, F.type);
+  renderVt(); renderDet();
+  $('foot').textContent = `Safety codes follow the readiness rule: B1A60, B1A70 and B1A71 make a vehicle not ready. Build status uses the BOM row valid on the delivery date, then applies the field change log in date order; a part removed and reinstalled with the same part number counts as a repair.`;
+}
+
+// ---------- messages ----------
+function showMsg(html, kind){ $('msg').innerHTML = `<div class="panel ${kind || ''}" role="status">${html}</div>`; const x = $('msg').querySelector('[data-close]'); if (x) x.onclick = () => $('msg').innerHTML = ''; }
+
+// ---------- import ----------
+async function importFiles(list){
+  const files = [...list]; if (!files.length) return;
+  const report = [], next = {...cur.files}; let fatal = false; const seen = {};
+  for (const f of files){
+    let text = '';
+    try { text = await f.text(); } catch (e) { report.push({name:f.name, bad:true, msg:'Could not read the file.'}); fatal = true; continue; }
+    if (/\.json$/i.test(f.name) || /^\s*\{/.test(text)){
+      try {
+        const pkg = JSON.parse(text);
+        if (!pkg.files || !IDS.some(id => typeof pkg.files[id] === 'string')) throw 0;
+        IDS.forEach(id => { if (typeof pkg.files[id] === 'string'){ next[id] = pkg.files[id]; seen[id] = f.name; } });
+        report.push({name:f.name, as:'Published data file', rows:IDS.filter(id => pkg.files[id]).map(id => `${SCHEMA[id].label} ${parseCSV(pkg.files[id]).rows.length}`).join(', ')});
+      } catch (e) { report.push({name:f.name, bad:true, msg:'This JSON file is not a fleet data file exported from this dashboard.'}); fatal = true; }
+      continue;
+    }
+    const p = parseCSV(text);
+    if (!p.header.length){ report.push({name:f.name, bad:true, msg:'The file is empty.'}); fatal = true; continue; }
+    if (p.unclosed){ report.push({name:f.name, bad:true, msg:'A quoted value never closes, so the file is cut off or malformed.'}); fatal = true; continue; }
+    const id = identify(p.header);
+    if (id.score < 1){
+      const near = SCHEMA[id.id];
+      report.push({name:f.name, bad:true, msg: id.score >= 0.5 ? `Looks like the ${near.label} (${near.file}) but is missing column${id.missing.length > 1 ? 's' : ''}: ${id.missing.join(', ')}.` : `Not recognised. Columns found: ${p.header.slice(0, 8).join(', ')}${p.header.length > 8 ? '…' : ''}.`});
+      fatal = true; continue;
+    }
+    if (seen[id.id]){ report.push({name:f.name, bad:true, msg:`Two files are both the ${SCHEMA[id.id].label} (${seen[id.id]} and this one). Import one at a time.`}); fatal = true; continue; }
+    seen[id.id] = f.name;
+    const ragged = p.rows.filter(r => r.__cells !== p.width);
+    const w = [];
+    if (!p.rows.length) w.push('No data rows, only a header: this empties that table.');
+    if (ragged.length) w.push(`${ragged.length} row(s) have a different number of cells than the header (line ${ragged.slice(0, 5).map(r => r.__line).join(', ')}${ragged.length > 5 ? '…' : ''}).`);
+    const extra = p.header.filter(h => !SCHEMA[id.id].req.includes(h));
+    const before = parseCSV(cur.files[id.id] || '').rows.length;
+    report.push({name:f.name, as:SCHEMA[id.id].label, rows:`${p.rows.length} rows (was ${before})`, w});
+    next[id.id] = text;
+  }
+  let cc = {errs:[], warn:[]};
+  if (!fatal){ try { cc = crossCheck(toTables(next)); } catch (e) { cc.errs.push('The files could not be combined: ' + e.message); } }
+  const blocked = fatal || cc.errs.length;
+  const rowsHtml = report.map(r => `<div class="fr${r.bad ? ' bad' : ''}"><span><b>${esc(r.name)}</b>${r.as ? ` → ${esc(r.as)}` : ''}</span><span>${r.bad ? '<span class="e">Rejected</span>' : esc(r.rows)}</span>${r.msg ? `<span class="w e">${esc(r.msg)}</span>` : ''}${(r.w || []).map(x => `<span class="w">${esc(x)}</span>`).join('')}</div>`).join('');
+  if (blocked){
+    showMsg(`<h2>Nothing was imported<button class="x" data-close type="button">Close</button></h2><p class="note">Fix the problem below and import again. The dashboard still shows the data it had before.</p><div class="fl">${rowsHtml}</div>${cc.errs.length ? `<ul>${cc.errs.map(x => `<li class="e">${esc(x)}</li>`).join('')}</ul>` : ''}`, 'err');
+    track('import_failed', {files:files.length});
+    return;
+  }
+  prev = cur;
+  const pkg = {meta:{origin:'import', imported_at:new Date().toISOString(), sources:seen}, files:next};
+  try { localStorage.setItem(LS_KEY, JSON.stringify(pkg)); } catch (e) {}
+  setData(pkg, true);
+  const c = changed || {added:[], removed:[], nowMod:[], newCodes:[], moved:[]};
+  const lines = [
+    c.added.length && `New vehicles: ${c.added.join(', ')}`,
+    c.removed.length && `No longer in the register: ${c.removed.join(', ')}`,
+    c.moved.length && `Moved site: ${c.moved.join('; ')}`,
+    c.nowMod.length && `New modifications: ${c.nowMod.join('; ')}`,
+    c.newCodes.length && `New fault code sightings: ${c.newCodes.slice(0, 12).join('; ')}${c.newCodes.length > 12 ? ` and ${c.newCodes.length - 12} more` : ''}`
+  ].filter(Boolean);
+  const missing = IDS.filter(id => !seen[id]).map(id => SCHEMA[id].label);
+  showMsg(`<h2>Imported ${Object.keys(seen).length} file${Object.keys(seen).length > 1 ? 's' : ''}<button class="x" data-close type="button">Close</button></h2>
+    <div class="fl">${rowsHtml}</div>
+    ${missing.length ? `<p class="note">Kept the current ${esc(missing.join(', '))}.</p>` : ''}
+    <h4>What changed</h4>${lines.length ? `<ul>${lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="note">No change to vehicles, builds or fault codes.</p>'}
+    ${cc.warn.length ? `<h4>Worth checking</h4><ul>${cc.warn.map(x => `<li class="w">${esc(x)}</li>`).join('')}</ul>` : ''}
+    <p class="note">Only this browser sees the import. Use Export for publishing to share it.</p>`, 'good');
+  track('import', {files:files.length, tables:Object.keys(seen)});
+}
+
+// ---------- export ----------
+function packageJSON(){ return JSON.stringify({meta:{origin:'published', exported_at:new Date().toISOString(), label:'Published fleet data'}, files:cur.files}, null, 1); }
+// Inside the Claude artifact viewer, files go through its downloads capability; anywhere else (GitHub Pages, a laptop) a normal download.
+let dlCap;
+if (window.claude && typeof window.claude.use === 'function') dlCap = window.claude.use('downloads').catch(() => null);
+async function download(name, text, type){
+  const cap = dlCap ? await dlCap : null;
+  if (cap){ try { await cap.save({filename:name, data:text}); return true; } catch (e) { return false; } }
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], {type}));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    return true;
+  } catch (e) { return false; }
+}
+const PAGE_SRC = document.documentElement.outerHTML;
+function pageWithData(json){
+  const safe = json.replace(/</g, '\\u003c');
+  return '<!DOCTYPE html>\n' + PAGE_SRC.replace(/(<script type="application\/json" id="fleet-data">)[\s\S]*?(<\/script>)/, (m, a, b) => a + safe + b);
+}
+function openExport(){
+  const json = packageJSON();
+  showMsg(`<h2>Export for publishing<button class="x" data-close type="button">Close</button></h2>
+    <p class="note">Bundles the data in view (${IDS.map(id => `${esc(SCHEMA[id].label)} ${D[id].length}`).join(', ')}). Pick the one that fits where the dashboard lives.</p>
+    <div class="btns"><button class="btn pri" id="exJson" type="button">Download ${DATA_FILE}</button><button class="btn" id="exPage" type="button">Download whole page (index.html)</button><button class="btn" id="exCopy" type="button">Copy data file text</button></div>
+    <ul><li><b>${DATA_FILE}</b>: upload it next to index.html (for example in the GitHub repo). Everyone who opens the page then sees this data.</li>
+    <li><b>Whole page</b>: one self-contained index.html with the data built in. Replace the published page with it.</li></ul>
+    <p class="note" id="exNote"></p>`, '');
+  $('exJson').onclick = async () => { const ok = await download(DATA_FILE, json, 'application/json'); $('exNote').textContent = ok ? `Downloaded ${DATA_FILE}. If nothing arrived, use Copy instead.` : 'The download did not go through. Use Copy instead.'; track('export', {kind:'json'}); };
+  $('exPage').onclick = async () => { const ok = await download('index.html', pageWithData(json), 'text/html'); $('exNote').textContent = ok ? 'Downloaded index.html.' : 'The download did not go through.'; track('export', {kind:'page'}); };
+  $('exCopy').onclick = async () => { try { await navigator.clipboard.writeText(json); $('exNote').textContent = `Copied. Paste it into a file named ${DATA_FILE}.`; } catch (e) { $('exNote').innerHTML = `Copy was blocked. Select the text below and copy it.<textarea readonly>${esc(json)}</textarea>`; } track('export', {kind:'copy'}); };
+}
+
+// ---------- events ----------
+$('bImport').onclick = () => $('file').click();
+$('file').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
+$('bExport').onclick = openExport;
+$('bUndo').onclick = () => { if (!prev) return; const p = prev; prev = null; try { p.meta.origin === 'import' ? localStorage.setItem(LS_KEY, JSON.stringify(p)) : localStorage.removeItem(LS_KEY); } catch (e) {} setData(p, false); showMsg(`<h2>${p.meta.origin === 'import' ? 'Your import is back' : 'Import undone'}<button class="x" data-close type="button">Close</button></h2>`, ''); track('import_undo', {}); };
+$('bReset').onclick = () => { prev = cur; try { localStorage.removeItem(LS_KEY); } catch (e) {} setData(base, false); showMsg('<h2>Showing the published data again<button class="x" data-close type="button">Close</button></h2><p class="note">Undo brings your import back.</p>', ''); };
+let dragN = 0;
+addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')){ dragN++; $('drop').hidden = false; } });
+addEventListener('dragleave', () => { if (--dragN <= 0){ dragN = 0; $('drop').hidden = true; } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').hidden = true; if (e.dataTransfer?.files?.length) importFiles(e.dataTransfer.files); });
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { F.id = b.dataset.id; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderVt(); renderDet(); track('filter', {id:F.id}); });
+const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn($(id)); renderVt(); renderDet(); });
+on('fSite', 'change', el => { F.site = el.value; track('filter', {site:F.site}); });
+on('fType', 'change', el => { F.type = el.value; track('filter', {type:F.type}); });
+on('fBuild', 'change', el => { F.build = el.value; track('filter', {build:F.build}); });
+on('fSafe', 'change', el => { F.safe = el.checked; track('filter', {safe:F.safe}); });
+on('fNew', 'change', el => { F.onlyNew = el.checked; });
+let qT; on('fQ', 'input', el => { F.q = el.value; clearTimeout(qT); if (F.q.trim()) qT = setTimeout(() => track('search', {}), 1500); });
+$('vt').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; sel = tr.dataset.k; renderVt(); renderDet(); track('vehicle_open', {hull_no:sel}); });
+$('vt').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-k]'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); sel = tr.dataset.k; renderVt(); renderDet(); const t = $('vt').querySelector(`tr[data-k="${CSS.escape(sel)}"]`); if (t) t.focus(); } });
+
+// ---------- start ----------
+(async () => {
+  let embedded = {meta:{origin:'published', label:'Candidate pack data'}, files:{}};
+  try { embedded = JSON.parse($('fleet-data').textContent); } catch (e) {}
+  base = embedded;
+  try {
+    const r = await fetch(DATA_FILE, {cache:'no-store'});
+    if (r.ok){ const pkg = await r.json(); if (pkg.files && (!embedded.meta.exported_at || (pkg.meta && pkg.meta.exported_at > embedded.meta.exported_at))) base = pkg; }
+  } catch (e) {}
+  let start = base;
+  try { const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (s && s.files) start = s; } catch (e) {}
+  setData(start, false);
+  if (start !== base) showMsg(`<h2>Showing your import from ${esc(fmtD(start.meta.imported_at))}<button class="x" data-close type="button">Close</button></h2><p class="note">It is only in this browser. Export for publishing to share it, or go back to the published data.</p>`, '');
+})();
+}
+</script>
+<nav class="tnav" aria-label="Workshop pages"><a href="2-1-data-map.html">← 2.1 Data map</a><a href="3-1-solution-architecture.html">Next: 3.1 Solution architecture →</a></nav>
+<footer class="sp-foot"><span><b>M.B, Snr. Engagement Architect, Dec. 11, 2026</b> · SPREAD AI challenge</span><span>Ironvale Land Systems workshop</span><span style="flex-basis:100%">This page counts anonymous opens and clicks with GoatCounter. No personal data is collected.</span></footer>
+<!--jump-nav--><div id="jp" aria-label="Jump to any workshop page"><button id="jp-tab" type="button" title="Jump to any page">JUMP <b>≡</b></button><div id="jp-pane"><button id="jp-x" type="button" aria-label="Close">×</button><h6>Task 1 · 15 min</h6><a href="1-1-stakeholders.html">1.1 Stakeholders</a><a href="1-2-tracker-duplicates.html">1.2 Tracker duplicates</a><a href="1-3-open-questions.html">1.3 Open questions</a><h6>Task 2 · 20 min</h6><a href="2-1-data-map.html">2.1 Data map</a><a class="cur" href="#" data-top="1">2.2 Fleet overview</a><a class="sub" href="#overview">Question and cost</a><a class="sub" href="#faults">Fault codes</a><a class="sub" href="#mapper">Parts mapper</a><h6>Task 3 · 20 min</h6><a href="3-1-solution-architecture.html">3.1 Solution architecture</a><a href="3-2-business-case.html">3.2 Business case</a><h6>Task 4 · 15 min</h6><a href="4-1-pilot-plan.html">4.1 Pilot plan</a><a href="4-2-day1-vs-day90.html">4.2 Day 1 vs day 90</a><a href="4-3-pilot-risks.html">4.3 Pilot risks</a></div></div><style>#jp{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:2147483000;font:14px/1.35 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;color:#262626}#jp-tab{writing-mode:vertical-rl;transform:rotate(180deg);background:#262626;color:#fff;border:0;border-radius:0 8px 8px 0;padding:12px 6px;cursor:pointer;font:600 12px/1 inherit;letter-spacing:.08em;opacity:.55}#jp-tab:hover,#jp.open #jp-tab{opacity:1}#jp-tab b{color:#fe6f47}#jp-pane{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);width:236px;max-height:92vh;overflow:auto;background:#fff;border:1px solid #d0d2d0;border-left:4px solid #fe6f47;border-radius:0 12px 12px 0;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 12px}#jp.open #jp-pane{display:block}#jp.open #jp-tab{display:none}#jp h6{margin:10px 0 3px;font:700 11px/1.2 inherit;text-transform:uppercase;letter-spacing:.06em;color:#7a7a7a}#jp h6:first-of-type{margin-top:2px}#jp a{display:block;padding:4px 8px;border-radius:6px;color:#262626;text-decoration:none}#jp a:hover{background:#f2f2f0}#jp a.cur{background:#fe6f47;color:#fff;font-weight:700}#jp a.sub{padding-left:22px;font-size:13px;color:#555}#jp a.sub:before{content:"↳ ";color:#fe6f47}#jp-x{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:#7a7a7a}@media print{#jp{display:none}}</style><script>(function(){var j=document.getElementById('jp');document.getElementById('jp-tab').onclick=function(){j.classList.add('open')};document.getElementById('jp-x').onclick=function(){j.classList.remove('open')};j.querySelectorAll('#jp-pane a').forEach(function(a){a.addEventListener('click',function(e){if(a.dataset.top){e.preventDefault();window.scrollTo(0,0)}j.classList.remove('open')})});document.addEventListener('keydown',function(e){if(e.key==='Escape')j.classList.remove('open')});document.addEventListener('click',function(e){if(!j.contains(e.target))j.classList.remove('open')})})();</script><!--/jump-nav-->
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="ws-tracker">
+/* GoatCounter tracking pixel (image request, no outside script). On only as the top page on a trackHosts host over https.
+   Records the open as /workshop/1-3-open-questions[/ref] and clicks on links as events. Sends no personal data. */
+window.wsGC = (() => {
+  const code = 'spreademo', hosts = ['github.io'], h = location.hostname;
+  let top = true; try { top = window.self === window.top; } catch (e) { top = false; }
+  const why = location.protocol !== 'https:' ? 'not served over https' : !top ? 'running inside another page'
+    : !hosts.some(x => h === x || h.endsWith('.' + x)) ? 'host not in trackHosts' : '';
+  window.fleetTrackStatus = why ? 'off: ' + why : 'on (' + h + ')';
+  if (why) return null;
+  const base = 'https://' + code + '.goatcounter.com/count', pre = '/workshop/1-3-open-questions';
+  const hit = (path, title, ev) => { try {
+    const q = new URLSearchParams({p: path, t: title || path, rnd: Math.random().toString(36).slice(2)});
+    if (ev) q.set('e', 'true');
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = base + '?' + q;
+  } catch (e) {} };
+  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  hit(pre + (ref ? '/' + ref : ''), '1-3-open-questions opened' + (ref ? ' (from ' + ref + ')' : ''), false);
+  const clean = v => String(v).replace(/[^A-Za-z0-9._#+-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'link';
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
+  return {send(path, title) { hit(pre + '/' + String(path).replace(/^\/+/, ''), title, true); }};
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.3 Open questions</title>
+<meta name="claude:search" content="The questions to ask a customer's systems engineering and engineering IT teams before designing the solution, each with why it matters and the working assumption if unanswered. Two columns of question cards in a clean white report style with orange accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: discovery questions for an interview workshop, calm and exact
+   IDEA an interview guide on a clipboard: two teams, numbered questions, why and fallback under each
+   PICTURE two columns of numbered question cards, the assumption in an orange-tinted footer per card
+   COLOUR SPREAD template: white, #262626 ink, #F5F5F5 panels, orange #FE6F47 for what matters
+   TYPE SPREAD: DIN Alternate titles + DIN Pro text (Barlow fallback); LAYOUT title, then two team columns */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f1f1f);--ink:light-dark(#262626,#f5f5f5);--grey:light-dark(#5e5e5e,#b5b5b5);--rule:light-dark(#d0d2d0,#444444);--card:light-dark(#f5f5f5,#2b2b2b);--tint:light-dark(#ffe7df,#4a2a20);--or:light-dark(#fe6f47,#ff805c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance;max-width:22ch}
+h2{font-weight:800;font-size:clamp(22px,2.6vw,28px);line-height:1.15;margin:0 0 14px;padding-top:12px;border-top:2px solid var(--ink)}
+.lede{max-width:68ch;margin:0}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}
+.q{background:var(--card);border-radius:12px;padding:16px 18px 0;margin:0 0 16px;overflow:hidden}
+.q h3{font-size:19px;line-height:1.25;margin:0 0 10px;display:flex;gap:10px;align-items:center}
+.q .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font:700 14px/1 var(--sp-body,system-ui)}
+.q p{margin:0 0 10px}.q ol{margin:0 0 10px;padding-left:22px}.q li{margin:0 0 6px}
+.q .intro{color:var(--grey);font-size:15px}
+.q .why{font-size:15px}
+.q .asm{margin:0 -18px;padding:10px 18px 12px;background:var(--tint);font-size:15px}
+.q .asm b{color:var(--or)}
+@media(max-width:860px){.teams{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style id="spread-theme">
+/* SPREAD theme, taken from SPREAD's challenge template: white ground, #262626 ink, #F5F5F5 rounded panels,
+   SPREAD orange #FE6F47 for the one thing to remember; DIN Alternate titles, DIN Pro text (Barlow as web fallback);
+   section pill with the SPREAD mark above each headline, "name · SPREAD AI challenge" footer, as on the template slides. */
+:root{--sp-or:light-dark(#fe6f47,#ff805c);--sp-tint:light-dark(#ffe7df,#4a2a20);--sp-ink:light-dark(#262626,#f5f5f5);--sp-mute:light-dark(#5e5e5e,#b5b5b5);--sp-card:light-dark(#f5f5f5,#2b2b2b);--sp-head:"DIN Alternate","DIN Pro",Barlow,Bahnschrift,system-ui,sans-serif;--sp-body:"DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif}
+h1,h2,h3{font-family:var(--sp-head)!important;letter-spacing:0!important;font-stretch:normal!important}
+h1{font-weight:700}
+.hl{color:var(--sp-or);font-style:normal}
+.sp-tag{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.sp-tag img{width:15px;height:17px;flex:none}
+.sp-tag span{background:var(--sp-tint);color:var(--sp-or);font:700 11px/1 var(--sp-body);text-transform:uppercase;letter-spacing:.07em;padding:6px 12px;border-radius:999px}
+.sp-foot{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font:12px/1.4 var(--sp-body);color:var(--sp-mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sp-foot b{font-weight:600;color:var(--sp-ink)}
+.top{border-top:0}.figs{border-top-color:var(--sp-or)}.figs{gap:12px;padding-top:12px}.figs div{background:var(--sp-card);border-radius:12px;padding:14px 16px}.cols .tag{border-radius:999px;padding:2px 10px}.iss{border-radius:0 6px 6px 0}
+</style>
+<style id="task-nav">.tnav{max-width:1240px;margin:28px auto 0;padding:16px max(5vw,16px) 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 15px/1.4 var(--sp-body);border-top:1px solid var(--line,#d0d2d0)}.tnav a{color:var(--sp-ink);text-underline-offset:3px;text-decoration-color:var(--sp-or)}.tnav a:only-child{margin-left:auto}</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<div class="sp-tag"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAABMCAYAAADZXmGYAAADHUlEQVR42u2av2tUQRDHZ+ZtjChBC0EjYqMkSFAQtLEyyb3T2GsTkFgF1NyFVDYGtRe9HAqmUrCKf4BcopjGzkAE0ViKEixMI2picrtjYQR/RO5H3ry3P27qu9vdz31nZmd2ECy1tdF8HxkeJqRzhvlWNDE9JrkeZn1gvpg7BG3R65ofXKwofARaah8qi8PrkXiRiDob+tKegU6Axx+cB8HF090AvGCrKyr5fz//mQg7ABhsNiUHILdAFHWDI6Zk3OAUg2OmQgfwyygRAADkMoREFKEL+feAuA8cNxWqKyTmGj5BaBqEbxCaAuEjhIZB+AqhIRA+Q6gbhCnkNXhuNdMnD53cCojkO4jaB9zRvgwBGIUcF+oCwcX+IzZtFMty3akailAvsz68YTMFy3onlirivdUNg6UZiT9mcXA2ZpbKM73WZA0k2p3qLkqVCAGMVTHCFOOv6Umfy1iqYNYQNlQEAm1LJfil4PdNK0IXcg9DhPAPCMJoMEQITfcjfIPwBwjpW6TNEFJThO0QUgFhtJ50odbAdbc4DwAPQlXD74oQgQBr3ztcqT5FX8Px7uwXsbokyeDOJicWIxj4hRMQfhZXT8RAUGn6ODhkxNd6tkDLgGBp75UWBgBixPHE7w5GvxKLD5f6u0RAIGKU/I/qIbk8p97KuAbr4cTT5sSzOddcA13arB6JrxPRuMBPDzoFQqpCxlLFnac8PRrfdL4MTya90VjwIESbRqt8zIlgaYr5VQRsE8sW620CZbUSCn0nQBCCE65RLfSeAWx7LrrI8qftqfQjmr8v5N8R4n7xS9Tk3DdrQaQ1k2EY5q28WerL8VWK6EZqV+q/eqmZK6JajM9GQFOpqk7zGytqDR442A5dB1YyK7A26Kwrn/y+vs3w4UyqT9sG0v73zuL9/GQ9EMICYcwFL6rPTauhPHM/eBD1vL9SC0IAIBp5iacWBI9BNDOTQS0IHoLYzHQOtSD4AmKl2pPEnJYKWQXOg5CY1HPKNYyp3pMaV3RDEYaLWJ6ekFxCheYC7oCoVnfhnadLaS+bPQg0R/H2zHzW2/gBRE/+Mh1UWMkAAAAASUVORK5CYII=" alt=""><span>1.3 · Open questions</span></div>
+<!--task-prompt--><style>.tp{margin:0 0 18px;padding:10px 14px;border-left:4px solid #fe6f47;background:rgba(254,111,71,.08);border-radius:0 10px 10px 0;max-width:110ch;font-size:15px;line-height:1.45;color:inherit}.tp .tp-k{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#7a7a7a;margin-bottom:3px}</style><div class="tp"><span class="tp-k">Task 1 · Discovery and problem framing · prompt 1.3</span><b>Open questions.</b> We have not yet talked to Ironvale&#x27;s systems engineering or engineering IT. What would you ask each of them, and why does it matter for your approach?</div><!--/task-prompt-->
+<h1>Questions for systems engineering and engineering IT, <em class="hl">and why each answer matters</em></h1>
+<p class="lede">We haven't talked to these two teams yet. Each question names why it matters and the assumption I work on until it's answered.</p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap teams">
+<div><h2>Systems engineering</h2><article class="q"><h3><span class="n">1</span>Variants and the 150% model</h3><p><b>Question:</b> Where do the 150% model and its variant rules live (PLM, an MBSE tool, spreadsheets)? How is the resolved 100% configuration passed to PLM and to ERP, which is manufacturing&#x27;s source of truth? And is the configuration-to-variant table generated from that model or kept by hand?</p><p><b>Follow-up:</b> Is the 150% model shared across the IV-70 and IV-26, and is a variant with the same name the same part in both?</p><p class="why"><b>Why it matters:</b> If PLM and ERP each resolve variants separately, the as-built state can already disagree before a vehicle reaches the field. If the model is shared, an issue on one vehicle type can expose the other.</p><p class="asm"><b>Assumption if unanswered:</b> Variants are reconciled manually between the 150% model, PLM and ERP.</p></article><article class="q"><h3><span class="n">2</span>The field feedback loop</h3><p><b>Question:</b> How does an approved field kit update the vehicle&#x27;s configuration, and how is an unapproved change detected?</p><p class="why"><b>Why it matters:</b> The CBRN overpressure kit is an official retrofit, and it still never reached the register. So the gap is not only unofficial mods: even sanctioned changes don&#x27;t flow back. The test bay already reads the real variant from each control unit (ecu_variant), so it can act as a check against the register.</p><p class="asm"><b>Assumption if unanswered:</b> There is no loop today, so the field log plus the test-bay readouts are the as-maintained record.</p></article><article class="q"><h3><span class="n">3</span>Traceability after release</h3><ol><li>At architecture release, where do the requirement-to-architecture links live, and how is completeness checked?</li><li>After release, how are test and simulation results linked back to the requirement and architecture element they verify?</li><li>When a requirement or architecture element changes, how are the affected links and verifications flagged and updated, and who owns that?</li><li>Can someone outside requirements, architecture and test/simulation, such as quality, manufacturing or field support, see a requirement, its architecture element and its verification status without asking an engineer?</li><li>When a field fault shows a requirement isn&#x27;t met, how does that flow back to the requirement and its verification?</li></ol><p class="why"><b>Why it matters:</b> The 180 ms fire suppression limit is in the tracker, but the plant and the sites disagree on whether the fault is in spec, and they can&#x27;t check it themselves. Each answer shows where that thread breaks.</p><p class="asm"><b>Assumption if unanswered:</b> Traceability is complete inside engineering at release, but it doesn&#x27;t reach the tracker, the test bays or the field. The pilot closes that loop.</p></article></div>
+<div><h2>Engineering IT</h2><article class="q"><h3><span class="n">1</span>Integrations</h3><ol><li>Which integrations between engineering tools does engineering IT manage today, such as PLM to ERP, the requirements tool to test, or the issue tracker to anything?</li><li>When a team needs a new integration, what&#x27;s the process: who requests it, who approves it, what security review applies, and how long does it usually take?</li><li>When a new tool joins the landscape, how are existing connections checked and updated, and who owns that work?</li></ol><p class="why"><b>Why it matters:</b> SPREAD becomes a new tool that has to plug into PLM, ERP, the tracker and the test bays. The answers show how fast the pilot can connect, and whether Ironvale can keep those links running after the pilot ends.</p><p class="asm"><b>Assumption if unanswered:</b> Integrations are mostly point-to-point and built per request, and a new one needs a security review that takes weeks. The pilot starts on scheduled file exports and moves to managed connections once approved.</p></article><article class="q"><h3><span class="n">2</span>Security, hosting and outside access</h3><p><b>Question:</b> What security and hosting rules apply when engineering IT connects a new tool to engineering data, such as on-site only, accredited cloud, or export control like ITAR? Which approvals does a new integration need before it can touch that data?</p><p><b>Follow-up:</b> What is the process for giving customers or vendors access to specific integrations or datasets?</p><p class="why"><b>Why it matters:</b> SPREAD&#x27;s knowledge graph has to sit somewhere and pull from PLM, ERP, the tracker and the test bays. These rules decide where it can run and how long it takes to connect, which shapes the architecture and the 90-day pilot timeline. The follow-up shows whether SPREAD can serve the customer as well as Ironvale, and helps scope which pain points it takes on.</p><p class="asm"><b>Assumption if unanswered:</b> Engineering data is export-controlled and stays on-site or in an accredited environment, so the pilot runs inside Ironvale&#x27;s network and allows time for the security review. Outside access is rare and needs its own approval, so the pilot serves Ironvale users only, and customer-facing views like the readiness board come later.</p></article></div>
+</div></section>
+<nav class="tnav" aria-label="Workshop pages"><a href="1-2-tracker-duplicates.html">← 1.2 Tracker duplicates</a><a href="2-1-data-map.html">Next: 2.1 Data map →</a></nav>
+<footer class="sp-foot"><span><b>M.B, Snr. Engagement Architect, Dec. 11, 2026</b> · SPREAD AI challenge</span><span>Ironvale Land Systems workshop</span><span style="flex-basis:100%">This page counts anonymous opens and clicks with GoatCounter. No personal data is collected.</span></footer>
+<!--jump-nav--><div id="jp" aria-label="Jump to any workshop page"><button id="jp-tab" type="button" title="Jump to any page">JUMP <b>≡</b></button><div id="jp-pane"><button id="jp-x" type="button" aria-label="Close">×</button><h6>Task 1 · 15 min</h6><a href="1-1-stakeholders.html">1.1 Stakeholders</a><a href="1-2-tracker-duplicates.html">1.2 Tracker duplicates</a><a class="cur" href="#" data-top="1">1.3 Open questions</a><h6>Task 2 · 20 min</h6><a href="2-1-data-map.html">2.1 Data map</a><a href="2-2-fleet-overview.html">2.2 Fleet overview</a><h6>Task 3 · 20 min</h6><a href="3-1-solution-architecture.html">3.1 Solution architecture</a><a href="3-2-business-case.html">3.2 Business case</a><h6>Task 4 · 15 min</h6><a href="4-1-pilot-plan.html">4.1 Pilot plan</a><a href="4-2-day1-vs-day90.html">4.2 Day 1 vs day 90</a><a href="4-3-pilot-risks.html">4.3 Pilot risks</a></div></div><style>#jp{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:2147483000;font:14px/1.35 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;color:#262626}#jp-tab{writing-mode:vertical-rl;transform:rotate(180deg);background:#262626;color:#fff;border:0;border-radius:0 8px 8px 0;padding:12px 6px;cursor:pointer;font:600 12px/1 inherit;letter-spacing:.08em;opacity:.55}#jp-tab:hover,#jp.open #jp-tab{opacity:1}#jp-tab b{color:#fe6f47}#jp-pane{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);width:236px;max-height:92vh;overflow:auto;background:#fff;border:1px solid #d0d2d0;border-left:4px solid #fe6f47;border-radius:0 12px 12px 0;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 12px}#jp.open #jp-pane{display:block}#jp.open #jp-tab{display:none}#jp h6{margin:10px 0 3px;font:700 11px/1.2 inherit;text-transform:uppercase;letter-spacing:.06em;color:#7a7a7a}#jp h6:first-of-type{margin-top:2px}#jp a{display:block;padding:4px 8px;border-radius:6px;color:#262626;text-decoration:none}#jp a:hover{background:#f2f2f0}#jp a.cur{background:#fe6f47;color:#fff;font-weight:700}#jp a.sub{padding-left:22px;font-size:13px;color:#555}#jp a.sub:before{content:"↳ ";color:#fe6f47}#jp-x{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:#7a7a7a}@media print{#jp{display:none}}</style><script>(function(){var j=document.getElementById('jp');document.getElementById('jp-tab').onclick=function(){j.classList.add('open')};document.getElementById('jp-x').onclick=function(){j.classList.remove('open')};j.querySelectorAll('#jp-pane a').forEach(function(a){a.addEventListener('click',function(e){if(a.dataset.top){e.preventDefault();window.scrollTo(0,0)}j.classList.remove('open')})});document.addEventListener('keydown',function(e){if(e.key==='Escape')j.classList.remove('open')});document.addEventListener('click',function(e){if(!j.contains(e.target))j.classList.remove('open')})})();</script><!--/jump-nav-->
+</body>
+</html>
