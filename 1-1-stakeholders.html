@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="ws-tracker">
+/* GoatCounter tracking pixel (image request, no outside script). On only as the top page on a trackHosts host over https.
+   Records the open as /workshop/1-1-stakeholders[/ref] and clicks on links as events. Sends no personal data. */
+window.wsGC = (() => {
+  const code = 'spreademo', hosts = ['github.io'], h = location.hostname;
+  let top = true; try { top = window.self === window.top; } catch (e) { top = false; }
+  const why = location.protocol !== 'https:' ? 'not served over https' : !top ? 'running inside another page'
+    : !hosts.some(x => h === x || h.endsWith('.' + x)) ? 'host not in trackHosts' : '';
+  window.fleetTrackStatus = why ? 'off: ' + why : 'on (' + h + ')';
+  if (why) return null;
+  const base = 'https://' + code + '.goatcounter.com/count', pre = '/workshop/1-1-stakeholders';
+  const hit = (path, title, ev) => { try {
+    const q = new URLSearchParams({p: path, t: title || path, rnd: Math.random().toString(36).slice(2)});
+    if (ev) q.set('e', 'true');
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = base + '?' + q;
+  } catch (e) {} };
+  const ref = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  hit(pre + (ref ? '/' + ref : ''), '1-1-stakeholders opened' + (ref ? ' (from ' + ref + ')' : ''), false);
+  const clean = v => String(v).replace(/[^A-Za-z0-9._#+-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'link';
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const href = a.getAttribute('href'); hit(pre + '/click/' + clean(href.replace(/^https?:\/\//, '').replace(/\.html/, '')), 'click ' + href, true); }, true);
+  return {send(path, title) { hit(pre + '/' + String(path).replace(/^\/+/, ''), title, true); }};
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.1 Ironvale stakeholder map</title>
+<meta name="claude:search" content="Interactive stakeholder map for the Ironvale workshop: three interviewee columns with priorities, requests and pain points, a compare view with overlap diagrams, and a vehicle table that switches between VIN and hull number. White page, light grey cards and orange for conflicts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: interview synthesis for a workshop
+   IDEA a precision instrument panel: three stakeholder columns you can tick to compare, open for detail
+   PICTURE the three columns themselves; compare view draws a Venn of the ticked people
+   COLOUR SPREAD template: white, #262626 ink, #F5F5F5 panels, orange #FE6F47 for what matters
+   TYPE SPREAD: DIN Alternate titles + DIN Pro text (Barlow fallback)
+   LAYOUT laptop: three equal columns, compare bar pinned at bottom. Phone: one column, same order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f1f1f);--ink:light-dark(#262626,#f5f5f5);--mute:light-dark(#5e5e5e,#b5b5b5);--panel:light-dark(#f5f5f5,#2b2b2b);--line:light-dark(#d0d2d0,#444444);--con:light-dark(#fe6f47,#ff805c);--S:light-dark(#262626,#f5f5f5);--I:light-dark(#8c8c8c,#9e9e9e);--T:light-dark(#b4532f,#e0886a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}
+h3{font-size:15px;margin:16px 0 4px}
+p{margin:0 0 10px}
+.lead{font-size:17px;max-width:70ch;color:var(--mute)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.col{padding:18px;border-top:6px solid var(--c)}
+.col.on{outline:3px solid var(--c);outline-offset:-1px}
+.head{display:flex;gap:10px;align-items:flex-start}
+.head input{width:22px;height:22px;margin:4px 0 0;accent-color:var(--c);flex:none;cursor:pointer}
+.name{font:inherit;font-size:21px;font-weight:700;line-height:1.2;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;min-height:30px}
+.name:hover{text-decoration:underline;text-decoration-color:var(--c);text-underline-offset:4px}
+.role{color:var(--mute);font-size:14px;margin:2px 0 4px}
+.col ul{margin:0;padding-left:18px;font-size:15px}
+.col li{margin:3px 0}
+.more{font:inherit;font-size:14px;color:var(--c);background:none;border:0;padding:12px 0 0;cursor:pointer;min-height:44px}
+.cbar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:12px max(5vw,16px);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;z-index:5}
+.cbar span{font-size:15px;color:var(--mute)}
+button.b{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--ink)}
+button.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button.pri:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--con);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:12px;font-weight:700;color:#fff;vertical-align:middle;flex:none}
+.ic.sh{border-radius:50%;background:var(--c)}
+.ic.cf{border-radius:4px;background:var(--con)}
+.icons{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);align-items:center;margin:12px 0 4px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.dhead{border-top:6px solid var(--c);padding:20px}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px 20px;margin-top:12px;font-size:15px}
+.facts b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.painbox{background:color-mix(in srgb,var(--c) 10%,var(--panel));border-radius:8px;padding:12px 14px;margin-top:14px}
+.painbox q{font-size:17px}
+.sect{padding:18px}
+.sect h2{font-size:19px;display:flex;justify-content:space-between;gap:12px}
+ul.l{list-style:none;margin:0;padding:0}
+ul.l li{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+ul.l li .t{font-weight:500}
+.q{display:block;font-size:14px;color:var(--mute);margin-top:3px}
+.q b{font-weight:700}
+.cf-t{color:var(--con);font-weight:700}
+.fig{position:relative;min-height:400px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:14px;align-items:start}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:500;border-top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vin{font-weight:700;white-space:nowrap}
+.hull{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+.only .hull{font-size:15px;color:var(--ink);font-weight:700}
+.warn{color:var(--con);font-weight:500}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:14px 0 8px}
+input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:min(320px,100%)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:14px}
+[hidden]{display:none!important}
+@media(min-width:901px){.vgrid .fig{position:sticky;top:16px;height:440px}}
+@media(max-width:900px){.cols,.dgrid,.vgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:330px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:flex;gap:12px;justify-content:space-between;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;text-align:left;flex:none}.stack td.n{white-space:normal}}
+</style>
+<style id="spread-theme">
+/* SPREAD theme, taken from SPREAD's challenge template: white ground, #262626 ink, #F5F5F5 rounded panels,
+   SPREAD orange #FE6F47 for the one thing to remember; DIN Alternate titles, DIN Pro text (Barlow as web fallback);
+   section pill with the SPREAD mark above each headline, "name · SPREAD AI challenge" footer, as on the template slides. */
+:root{--sp-or:light-dark(#fe6f47,#ff805c);--sp-tint:light-dark(#ffe7df,#4a2a20);--sp-ink:light-dark(#262626,#f5f5f5);--sp-mute:light-dark(#5e5e5e,#b5b5b5);--sp-card:light-dark(#f5f5f5,#2b2b2b);--sp-head:"DIN Alternate","DIN Pro",Barlow,Bahnschrift,system-ui,sans-serif;--sp-body:"DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif}
+h1,h2,h3{font-family:var(--sp-head)!important;letter-spacing:0!important;font-stretch:normal!important}
+h1{font-weight:700}
+.hl{color:var(--sp-or);font-style:normal}
+.sp-tag{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.sp-tag img{width:15px;height:17px;flex:none}
+.sp-tag span{background:var(--sp-tint);color:var(--sp-or);font:700 11px/1 var(--sp-body);text-transform:uppercase;letter-spacing:.07em;padding:6px 12px;border-radius:999px}
+.sp-foot{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font:12px/1.4 var(--sp-body);color:var(--sp-mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sp-foot b{font-weight:600;color:var(--sp-ink)}
+.box{border:0;border-radius:14px}.ic.sh{color:light-dark(#fff,#1f1f1f)}button.pri{background:var(--sp-or);border-color:var(--sp-or);color:#fff}
+</style>
+<style id="task-nav">.tnav{max-width:1240px;margin:28px auto 0;padding:16px max(5vw,16px) 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 15px/1.4 var(--sp-body);border-top:1px solid var(--line,#d0d2d0)}.tnav a{color:var(--sp-ink);text-underline-offset:3px;text-decoration-color:var(--sp-or)}.tnav a:only-child{margin-left:auto}</style>
+</head>
+<body>
+<main id="home">
+<section class="band"><div class="wrap">
+<div class="sp-tag"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAABMCAYAAADZXmGYAAADHUlEQVR42u2av2tUQRDHZ+ZtjChBC0EjYqMkSFAQtLEyyb3T2GsTkFgF1NyFVDYGtRe9HAqmUrCKf4BcopjGzkAE0ViKEixMI2picrtjYQR/RO5H3ry3P27qu9vdz31nZmd2ECy1tdF8HxkeJqRzhvlWNDE9JrkeZn1gvpg7BG3R65ofXKwofARaah8qi8PrkXiRiDob+tKegU6Axx+cB8HF090AvGCrKyr5fz//mQg7ABhsNiUHILdAFHWDI6Zk3OAUg2OmQgfwyygRAADkMoREFKEL+feAuA8cNxWqKyTmGj5BaBqEbxCaAuEjhIZB+AqhIRA+Q6gbhCnkNXhuNdMnD53cCojkO4jaB9zRvgwBGIUcF+oCwcX+IzZtFMty3akailAvsz68YTMFy3onlirivdUNg6UZiT9mcXA2ZpbKM73WZA0k2p3qLkqVCAGMVTHCFOOv6Umfy1iqYNYQNlQEAm1LJfil4PdNK0IXcg9DhPAPCMJoMEQITfcjfIPwBwjpW6TNEFJThO0QUgFhtJ50odbAdbc4DwAPQlXD74oQgQBr3ztcqT5FX8Px7uwXsbokyeDOJicWIxj4hRMQfhZXT8RAUGn6ODhkxNd6tkDLgGBp75UWBgBixPHE7w5GvxKLD5f6u0RAIGKU/I/qIbk8p97KuAbr4cTT5sSzOddcA13arB6JrxPRuMBPDzoFQqpCxlLFnac8PRrfdL4MTya90VjwIESbRqt8zIlgaYr5VQRsE8sW620CZbUSCn0nQBCCE65RLfSeAWx7LrrI8qftqfQjmr8v5N8R4n7xS9Tk3DdrQaQ1k2EY5q28WerL8VWK6EZqV+q/eqmZK6JajM9GQFOpqk7zGytqDR442A5dB1YyK7A26Kwrn/y+vs3w4UyqT9sG0v73zuL9/GQ9EMICYcwFL6rPTauhPHM/eBD1vL9SC0IAIBp5iacWBI9BNDOTQS0IHoLYzHQOtSD4AmKl2pPEnJYKWQXOg5CY1HPKNYyp3pMaV3RDEYaLWJ6ekFxCheYC7oCoVnfhnadLaS+bPQg0R/H2zHzW2/gBRE/+Mh1UWMkAAAAASUVORK5CYII=" alt=""><span>1.1 · Stakeholders</span></div>
+<!--task-prompt--><style>.tp{margin:0 0 18px;padding:10px 14px;border-left:4px solid #fe6f47;background:rgba(254,111,71,.08);border-radius:0 10px 10px 0;max-width:110ch;font-size:15px;line-height:1.45;color:inherit}.tp .tp-k{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#7a7a7a;margin-bottom:3px}</style><div class="tp"><span class="tp-k">Task 1 · Discovery and problem framing · prompt 1.1</span><b>Stakeholders and problems.</b> Who needs what, and where do their needs connect or conflict?</div><!--/task-prompt-->
+<h1>Ironvale stakeholders: <em class="hl">what each one prioritises, asks for and struggles with</em></h1>
+<p class="lead">Tick two or three people to compare them. Double-click a name (or use “Open details”) to see their full list, marked where it is shared with or conflicts with someone else.</p>
+<div class="cols" id="cols"></div>
+</div></section>
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Vehicles named in the interviews</h2>
+<p class="lead">Only Sven names vehicles. Ingrid and Tobias speak about the fleet, types and parts.</p>
+<div class="tools">
+  <div class="seg" role="group" aria-label="Show vehicles by">
+    <button class="b" id="idBoth" aria-pressed="true">VIN and hull</button>
+    <button class="b" id="idVin" aria-pressed="false">VIN</button>
+    <button class="b" id="idHull" aria-pressed="false">Hull number</button>
+  </div>
+  <input id="vq" type="search" placeholder="Filter by VIN or hull number" aria-label="Filter vehicles">
+</div>
+<div class="scroll"><table class="stack" id="vt"><thead><tr><th>Vehicle</th><th>Site</th><th>Mentioned</th><th>CBRN unit</th><th>B1A70 fire supp.</th><th>B1A60 overpressure</th><th>What was said</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Fault counts are test-bay sessions showing the code. CBRN unit uses the field change list; the register shows as-built only.</p>
+</div></section>
+</main>
+
+<main id="detail" hidden><section class="band"><div class="wrap" id="dwrap"></div></section></main>
+<main id="compare" hidden><section class="band"><div class="wrap" id="cwrap"></div></section></main>
+
+<div class="cbar" id="cbar"><span id="cmsg">Tick at least two stakeholders to compare</span><button class="b pri" id="cgo" disabled>Compare</button></div>
+
+<script>
+{
+const K=['S','I','T'],SLUG={S:'sven',I:'ingrid',T:'tobias'};
+const P={
+S:{n:'Sven Kröger',f:'Sven',role:'Maintenance team lead, Site-002 · Ironvale in-service support',owns:'12 mechanics and 2 electricians at the hot site. Decides whether a faulted vehicle goes back out; orders parts.',ids:'Hull number',tools:'Test bay BAY-02; no tracker access',pain:'The register says what the vehicle was built as. It doesn’t say what we did to it since.',cost:'3 wrong filter orders last year, each +3 weeks downtime. Half a day a week hunting, at $110 per hour.'},
+I:{n:'Maj. Ingrid Halvorsen',f:'Ingrid',role:'Fleet readiness officer · customer logistics command',owns:'Weekly and on-demand readiness reporting for 3 sites and 24 vehicles.',ids:'VIN',tools:'Ironvale issue lists, site reports, Excel',pain:'An issue found on one vehicle usually applies to every vehicle with the same part, and that is exactly the question I can’t answer today.',cost:'2 staff spend about 2 days a week on the report. $3.1M in penalties fleet-wide last year.'},
+T:{n:'Tobias Arnold',f:'Tobias',role:'Quality and reliability engineer · Ironvale',owns:'The issue tracker for IV-26 and IV-70, and recurrence analysis.',ids:'VIN (plant)',tools:'Issue tracker, test-bay sessions',pain:'That should be one problem with several sightings, not three separate issues.',cost:'About 60 known problems a year take 2 engineer-days each to spot, at $135 per hour (about $130k, rough math).'}};
+const CON=[
+{p:['SI','ST','IT'],t:'Is the fire suppression fault (B1A70) in spec?',q:{S:'The plant says it’s in the spec.',T:'Tracker: 310 ms from detection to discharge; spec calls for 180 ms. Open, High.',I:'If… fire suppression… is out of spec, the vehicle doesn’t deploy.'},w:'Seen on 7 of 8 Site-002 vehicles. Under Ingrid’s rule most of that site can’t deploy.'},
+{p:['SI'],t:'CBRN overpressure: wait for parts, or grounded?',q:{S:'We do it when we have the part.',I:'If… the CBRN protection is out of spec, the vehicle doesn’t deploy.'},w:'B1A60 shows on 8 of the 14 vehicles with the overpressure unit.'},
+{p:['SI'],t:'Hull number or VIN?',q:{S:'For me the hull number is the vehicle.',I:'VIN. That’s what contracts and the register use.'},w:'Field changes use hull numbers only; test bays use VINs only.'},
+{p:['IT'],t:'Does “Verified” mean fixed?',q:{T:'Verified means fixed and confirmed.',I:'Which issue, which evidence, since when.'},w:'IV26-1043 (B1A60) is Verified, yet the code keeps appearing through October 2026.'},
+{p:['IT'],t:'Rank by vehicle count or by safety?',q:{T:'Sorted by “most vehicles affected”.',I:'Comfort issues… don’t stop anything.'},w:'The hatch fault shows on 2 vehicles: low for Tobias, grounding for Ingrid.'},
+{p:['SI','IT'],t:'How much detail?',q:{I:'I don’t care about control units.',T:'For each part…',S:'What’s really fitted.'},w:'Ingrid’s answer depends on part-level data she doesn’t want to see.'}];
+const PRI=[
+{k:'S',t:'Order the right parts first time',q:{S:'If I order parts from the register, I order the wrong filter.'}},
+{k:'S',t:'Find out if B1A70 is the heat or the part',x:[0],q:{S:'If they don’t, it’s us, the climate. If they do, it’s the part.'}},
+{k:'SI',t:'Trustworthy, explainable answers',q:{S:'If it’s right about the vehicles I know.',I:'It has to be explainable.'}},
+{k:'SI',t:'Keep vehicles available',q:{S:'A standing tank costs Ironvale money.',I:'I’d rather have the vehicles than the money.'}},
+{k:'I',t:'Open safety issues ground the vehicle',x:[0,1,4],q:{I:'If the crew can’t get out of the hatch, or fire suppression or the CBRN protection is out of spec, the vehicle doesn’t deploy.'}},
+{k:'SIT',t:'Know which vehicles have the part and which show the fault',q:{S:'And then “who else has this”.',I:'Exposed: it has the part. Affected: there’s evidence.',T:'How many vehicles have it fitted today, and how many of those have actually shown the fault code.'}},
+{k:'T',t:'Merge recurring issues into one problem',q:{T:'That should be one problem with several sightings, not three separate issues.'}},
+{k:'IT',t:'Work the most affected problems first',x:[4],q:{I:'Click a number, see the vehicles.',T:'Sorted by “most vehicles affected”. That’s my to-do list.'}}];
+const REQ=[
+{k:'SIT',t:'Fitted vs affected, across vehicles',q:{S:'And then “who else has this”.',I:'I need both numbers, per site.',T:'How many vehicles have it fitted today, and how many of those have actually shown the fault code.'}},
+{k:'SIT',t:'What’s really fitted now, not as built',x:[5],q:{S:'What’s really fitted.',I:'Which of my 24 vehicles have that unit?',T:'Fitted today.'}},
+{k:'SIT',t:'Link faults to known issues',x:[3],q:{S:'Which known issues apply.',I:'Which issue, which evidence.',T:'One problem with several sightings.'}},
+{k:'SIT',t:'When it happened',q:{S:'What faults it threw and when.',I:'Since when.',T:'What that vehicle threw around that date.'}},
+{k:'SIT',t:'Compare across vehicles and sites',q:{S:'I can’t see whether other sites have it too.',I:'One row per site and one column per type.',T:'Sorted by “most vehicles affected”.'}},
+{k:'SI',t:'Answers they can trust and explain',q:{S:'If it’s right about the vehicles I know.',I:'It has to be explainable.'}},
+{k:'IT',t:'Ranked counts that drill down to vehicles',x:[4],q:{I:'Click a number, see the vehicles. Click a vehicle, see why.',T:'For each part… That’s my to-do list.'}},
+{k:'ST',t:'Spot when a fault is already known',q:{S:'Is there a known issue, has another vehicle had the same thing?',T:'Is this new issue the same as an old one?'}},
+{k:'S',t:'One screen per vehicle',x:[2],q:{S:'Give me one screen: this vehicle, what’s really fitted, what faults it threw and when, which known issues apply.'}},
+{k:'S',t:'Access to known issues',q:{S:'He sees the tracker; we don’t have access.'}},
+{k:'I',t:'Site by type readiness board',x:[5],q:{I:'A board with one row per site and one column per type. Ready, at risk, not ready.'}},
+{k:'I',t:'Readiness history',q:{I:'Readiness is a history, not a snapshot.'}},
+{k:'I',t:'Safety issues ground, comfort issues don’t',x:[0,1,4],q:{I:'Comfort issues, a frozen screen, a heater: I note them, but they don’t stop anything.'}},
+{k:'I',t:'No more Excel exports',q:{I:'Please don’t build me another Excel export.'}},
+{k:'T',t:'Group recurrences into one problem',q:{T:'That should be one problem with several sightings, not three separate issues.'}}];
+const PAIN=[
+{k:'SIT',t:'Hours lost stitching data by hand',q:{S:'That would save me half a day a week.',I:'Two of my staff spend about two days a week stitching the readiness report together.',T:'It takes one of my engineers about two days to find that out.'}},
+{k:'SIT',t:'Can’t see which vehicles share a part or fault',x:[0],q:{S:'I can’t see whether other sites have it too.',I:'That is exactly the question I can’t answer today.',T:'(implied) How many vehicles have it fitted today, and how many of those have actually shown the fault code.'}},
+{k:'SI',t:'Downtime costs availability',q:{S:'A standing tank costs Ironvale money: the contract pays on availability.',I:'I’d rather have the vehicles than the money.'}},
+{k:'ST',t:'Fault codes and known issues live apart',q:{S:'For known issues I call Tobias at the plant… we don’t have access.',T:'I go to the test-bay sessions and look up what that vehicle threw around that date.'}},
+{k:'S',t:'Register is as-built, so parts get ordered wrong',q:{S:'If I order parts from the register, I order the wrong filter.'}},
+{k:'S',t:'Has to check vehicles in person',q:{S:'To know what’s actually in the vehicle, I go and look.'}},
+{k:'S',t:'Known fixes wait on parts',x:[1],q:{S:'We do it when we have the part.'}},
+{k:'I',t:'No readiness history',q:{I:'“Was the fleet ready on the first of September?” is a question I get after something has gone wrong.'}},
+{k:'T',t:'Recurrence spotted by hand',q:{T:'We have “recurring” in some titles because people noticed by hand.'}}];
+const VEH=[{"h":"IV70-2022-002","v":"IV7022002AV2022","s":"Site-002","m":"Named","nbc":1,"fss":8,"ovp":6,"say":"His example: early tank retrofitted in 2023, register still says STD, so the wrong filter gets ordered. Also his trust test."},{"h":"IV70-2022-001","v":"IV7022001AV2022","s":"Site-001","m":"Referenced","nbc":1,"fss":0,"ovp":6,"say":"One of “the other two early ones” with the retrofit; behind last year’s wrong orders."},{"h":"IV70-2022-003","v":"IV7022003AV2022","s":"Site-003","m":"Referenced","nbc":1,"fss":0,"ovp":6,"say":"The third early tank with the retrofit; behind last year’s wrong orders."},{"h":"IV26-2023-002","v":"IV2623002AV2023","s":"Site-002","m":"Site-002 group","nbc":2,"fss":6,"ovp":4},{"h":"IV26-2024-002","v":"IV2624002AV2024","s":"Site-002","m":"Site-002 group","nbc":0,"fss":3,"ovp":0},{"h":"IV26-2025-003","v":"IV2625003AV2025","s":"Site-002","m":"Site-002 group","nbc":2,"fss":1,"ovp":0},{"h":"IV70-2023-002","v":"IV7023002AV2023","s":"Site-002","m":"Site-002 group","nbc":0,"fss":5,"ovp":0},{"h":"IV70-2024-002","v":"IV7024002AV2024","s":"Site-002","m":"Site-002 group","nbc":0,"fss":4,"ovp":0},{"h":"IV70-2025-002","v":"IV7025002AV2025","s":"Site-002","m":"Site-002 group","nbc":2,"fss":2,"ovp":1},{"h":"IV70-2026-002","v":"IV7026002AV2026","s":"Site-002","m":"Site-002 group","nbc":0,"fss":0,"ovp":0}];
+const GROUP='“The bay shows the latency code, B1A70 I think, on almost every vehicle we have here.”';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const sel=new Set();let idm='both',mode='req',region='';
+const mine=(arr,k)=>arr.filter(x=>x.k.includes(k));
+const conWith=(c,k)=>[...new Set(c.p.filter(p=>p.includes(k)).map(p=>p.replace(k,'')))];
+const icons=(x,k)=>{const sh=x.k.replace(k,'').split('').filter(Boolean);const cf=[...new Set((x.x||[]).flatMap(i=>conWith(CON[i],k)))];
+  return `<span class="icons">${sh.map(j=>`<span class="ic sh" style="--c:var(--${j})" title="Shared with ${P[j].f}" aria-label="Shared with ${P[j].f}">${P[j].f[0]}</span>`).join('')}${cf.map(j=>`<span class="ic cf" title="Conflicts with ${P[j].f}" aria-label="Conflicts with ${P[j].f}">${P[j].f[0]}</span>`).join('')}</span>`};
+const names=ks=>{const n=ks.map(j=>P[j].f);return n.length<3?n.join(' and '):n.slice(0,-1).join(', ')+' and '+n[n.length-1]};
+function home(){
+  $('cols').innerHTML=K.map(k=>{const o=P[k],li=a=>mine(a,k).map(x=>`<li>${esc(x.t)}</li>`).join('');
+  return `<article class="box col${sel.has(k)?' on':''}" style="--c:var(--${k})">
+  <div class="head"><input type="checkbox" id="ck${k}" data-k="${k}" ${sel.has(k)?'checked':''} aria-label="Select ${esc(o.f)} for comparison"><div><button class="name" data-k="${k}" title="Double-click for details">${esc(o.n)}</button><div class="role">${esc(o.role)}</div></div></div>
+  <h3>Priorities</h3><ul>${li(PRI)}</ul><h3>Requests</h3><ul>${li(REQ)}</ul><h3>Pain points</h3><ul>${li(PAIN)}</ul>
+  <button class="more" data-k="${k}">Open details</button></article>`}).join('');
+  document.querySelectorAll('#cols input').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.k):sel.delete(c.dataset.k);c.closest('.col').classList.toggle('on',c.checked);bar()});
+  document.querySelectorAll('#cols .name').forEach(b=>b.ondblclick=()=>go(SLUG[b.dataset.k]));
+  document.querySelectorAll('#cols .more').forEach(b=>b.onclick=()=>go(SLUG[b.dataset.k]));
+}
+function bar(){const ks=K.filter(k=>sel.has(k));$('cgo').disabled=ks.length<2;$('cmsg').textContent=ks.length<2?'Tick at least two stakeholders to compare':'Compare '+names(ks)}
+$('cgo').onclick=()=>go('compare-'+K.filter(k=>sel.has(k)).join('').toLowerCase());
+const go=h=>{location.hash=h};
+function lst(arr,k){return `<ul class="l">${mine(arr,k).map(x=>`<li><span class="t">${esc(x.t)}</span>${icons(x,k)}<span class="q">“${esc(x.q[k])}”</span></li>`).join('')}</ul>`}
+function detail(k){
+  const o=P[k],others=K.filter(j=>j!==k);
+  const cs=CON.filter(c=>c.p.some(p=>p.includes(k)));
+  $('dwrap').innerHTML=`<div class="nav"><button class="b" id="back">← All stakeholders</button><div class="seg">${others.map(j=>`<button class="b" data-g="${SLUG[j]}">${P[j].f} →</button>`).join('')}</div></div>
+  <div class="box dhead" style="--c:var(--${k})"><h1 style="margin:0">${esc(o.n)}</h1><div class="role" style="font-size:16px">${esc(o.role)}</div>
+  <div class="facts"><div><b>Owns</b>${esc(o.owns)}</div><div><b>Identifies vehicles by</b>${esc(o.ids)}</div><div><b>Works from</b>${esc(o.tools)}</div></div>
+  <div class="painbox"><b style="font-size:14px">Biggest pain point</b><q style="display:block">${esc(o.pain)}</q><span class="q">${esc(o.cost)}</span></div></div>
+  <div class="legend"><span><span class="ic sh" style="--c:var(--mute)">X</span>Shared with that person</span><span><span class="ic cf">X</span>Conflicts with that person</span><span>${others.map(j=>`${P[j].f[0]} = ${P[j].f}`).join(', ')}</span></div>
+  <div class="box sect" style="margin-top:8px"><h2><span>Priorities</span><span>${mine(PRI,k).length}</span></h2>${lst(PRI,k)}</div>
+  <div class="dgrid"><div class="box sect"><h2><span>Requests</span><span>${mine(REQ,k).length}</span></h2>${lst(REQ,k)}</div>
+  <div class="box sect"><h2><span>Pain points</span><span>${mine(PAIN,k).length}</span></h2>${lst(PAIN,k)}</div></div>
+  <div class="box sect" style="margin-top:16px"><h2><span class="cf-t">Contradictions involving ${esc(o.f)}</span><span>${cs.length}</span></h2><ul class="l">${cs.map(c=>`<li><span class="t">${esc(c.t)}</span><span class="icons">${conWith(c,k).map(j=>`<span class="ic cf" title="Conflicts with ${P[j].f}">${P[j].f[0]}</span>`).join('')}</span>${[k,...conWith(c,k)].filter(j=>c.q[j]).map(j=>`<span class="q"><b style="color:var(--${j})">${P[j].f}:</b> ${esc(c.q[j])}</span>`).join('')}<span class="q">${esc(c.w)}</span></li>`).join('')}</ul></div>`;
+  $('back').onclick=()=>go('');
+  document.querySelectorAll('#dwrap [data-g]').forEach(b=>b.onclick=()=>go(b.dataset.g));
+}
+let ks=[],C={},R=0;
+const inside=(x,y)=>ks.filter(k=>Math.hypot(x-C[k][0],y-C[k][1])<=R).join('');
+const reg=x=>ks.filter(k=>x.k.includes(k)).join('');
+function compare(list){
+  ks=K.filter(k=>list.includes(k));sel.clear();ks.forEach(k=>sel.add(k));
+  if(!region||region.split('').some(j=>!ks.includes(j)))region=ks.join('');
+  const cs=CON.filter(c=>c.p.some(p=>ks.includes(p[0])&&ks.includes(p[1])));
+  $('cwrap').innerHTML=`<div class="nav"><button class="b" id="back">← All stakeholders</button></div>
+  <h1>Comparing ${names(ks)}</h1>
+  <div class="box sect"><h2><span class="cf-t">Contradictions</span><span>${cs.length}</span></h2><ul class="l">${cs.map(c=>{const who=ks.filter(j=>c.q[j]&&c.p.some(p=>p.includes(j)&&ks.includes(p.replace(j,''))));return `<li><span class="t">${esc(c.t)}</span>${who.map(j=>`<span class="q"><b style="color:var(--${j})">${P[j].f}:</b> ${esc(c.q[j])}</span>`).join('')}<span class="q">${esc(c.w)}</span></li>`}).join('')||'<li>None between these people</li>'}</ul></div>
+  <div class="box sect" style="margin-top:16px"><div class="nav" style="margin:0"><h2 style="margin:0">Overlap</h2><div class="seg" role="group" aria-label="Diagram"><button class="b" id="vReq" aria-pressed="${mode==='req'}">Requests</button><button class="b" id="vPain" aria-pressed="${mode==='pain'}">Pain points</button><button class="b" id="vPri" aria-pressed="${mode==='pri'}">Priorities</button></div></div>
+  <p class="q">Click a region of the diagram to list what sits there.</p>
+  <div class="vgrid"><div class="fig"><svg id="vS" role="img" aria-label="Venn diagram"></svg></div><div id="vlist"></div></div></div>`;
+  $('back').onclick=()=>go('');
+  [['vReq','req'],['vPain','pain'],['vPri','pri']].forEach(([i,m])=>$(i).onclick=()=>{mode=m;['vReq','vPain','vPri'].forEach(j=>$(j).setAttribute('aria-pressed',j===i));drawV();vlist()});
+  const vs=$('vS');vs.onclick=e=>{const b=vs.getBoundingClientRect(),k=inside(e.clientX-b.left,e.clientY-b.top);if(k){region=k;drawV();vlist()}};
+  roV.disconnect();roV.observe(vs);vlist();
+}
+const items=()=>mode==='req'?REQ:mode==='pain'?PAIN:PRI;
+function subsets(){const out=[];for(let m=1;m<1<<ks.length;m++)out.push(ks.filter((_,i)=>m>>i&1).join(''));return out}
+function drawV(){
+  const vs=$('vS');if(!vs)return;const W=vs.clientWidth,H=vs.clientHeight;if(!W)return;
+  let pos;
+  if(ks.length===2){R=Math.min(W/3.2,(H-60)/2);const cx=W/2,cy=H/2+10;C={[ks[0]]:[cx-R*.55,cy],[ks[1]]:[cx+R*.55,cy]};pos=k=>k.length===2?[cx,cy]:[C[k][0]+(k===ks[0]?-1:1)*R*.5,cy]}
+  else{R=Math.min(W/3.3,(H-64)/2.92);const cx=W/2,cy=32+1.36*R+(H-64-2.92*R)/2;C={S:[cx-R*.62,cy-R*.36],I:[cx+R*.62,cy-R*.36],T:[cx,cy+R*.56]};const g=[cx,cy-R*.05];
+    pos=k=>{if(k.length===3)return g;const pts=k.split('').map(j=>C[j]);const m=[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length];if(k.length===1)return [g[0]+(m[0]-g[0])*1.75,g[1]+(m[1]-g[1])*1.75];const o=C[K.find(j=>!k.includes(j))],dx=m[0]-o[0],dy=m[1]-o[1],L=Math.hypot(dx,dy);let a=-1,b=-1;for(let t=0;t<3*R;t+=2){const x=o[0]+dx/L*t,y=o[1]+dy/L*t;if(inside(x,y)===k){if(a<0)a=t;b=t}}const t=(a+b)/2;return [o[0]+dx/L*t,o[1]+dy/L*t]}}
+  const cnt={};items().forEach(x=>{const r=reg(x);if(r)cnt[r]=(cnt[r]||0)+1});
+  const keys=subsets();
+  let d='<defs>'+ks.map(k=>`<clipPath id="c${k}"><circle cx="${C[k][0]}" cy="${C[k][1]}" r="${R}"/></clipPath>`).join('');
+  keys.forEach(k=>{const ex=ks.filter(j=>!k.includes(j));d+=`<mask id="m${k}"><rect width="${W}" height="${H}" fill="#fff"/>${ex.map(j=>`<circle cx="${C[j][0]}" cy="${C[j][1]}" r="${R}" fill="#000"/>`).join('')}</mask>`});
+  d+='</defs>';
+  keys.forEach(k=>{let inner=`<rect width="${W}" height="${H}" mask="url(#m${k})" fill="${k===region?'var(--con)':'transparent'}" opacity=".28"/>`;k.split('').forEach(j=>inner=`<g clip-path="url(#c${j})">${inner}</g>`);d+=inner});
+  ks.forEach(k=>d+=`<circle cx="${C[k][0]}" cy="${C[k][1]}" r="${R}" fill="var(--${k})" fill-opacity=".07" stroke="var(--${k})" stroke-width="3"/>`);
+  keys.forEach(k=>{const [x,y]=pos(k);d+=`<text x="${x}" y="${y+8}" text-anchor="middle" font-size="${k===region?24:20}" font-weight="700" fill="var(--ink)">${cnt[k]||0}</text>`});
+  ks.forEach(k=>{let x=C[k][0],y=C[k][1]-R-12,a='middle';if(ks.length===3&&k==='T')y=C[k][1]+R+22;if(ks.length===3&&k==='S'){x-=R*.55;a='end'}if(ks.length===3&&k==='I'){x+=R*.55;a='start'}d+=`<text x="${x}" y="${y}" text-anchor="${a}" font-size="15" font-weight="700" fill="var(--${k})">${P[k].f}</text>`});
+  vs.innerHTML=d;
+}
+function vlist(){
+  const its=items().filter(x=>reg(x)===region),w=mode==='req'?'request':mode==='pain'?'pain point':'priority';
+  const pl=its.length===1?w:(w==='priority'?'priorities':w+'s');
+  $('vlist').innerHTML=`<h2 style="font-size:18px">${region.length===1?P[region].f+' only':names(region.split(''))} · ${its.length} ${pl}</h2><ul class="l">${its.map(x=>`<li><span class="t">${esc(x.t)}</span>${region.split('').filter(j=>x.q[j]).map(j=>`<span class="q"><b style="color:var(--${j})">${P[j].f}:</b> ${esc(x.q[j])}</span>`).join('')}</li>`).join('')||'<li>Nothing here</li>'}</ul>`;
+}
+const roV=new ResizeObserver(()=>drawV());
+const NBC=['Old (BASE)','Overpressure (retrofit)','Overpressure'];
+function vt(){
+  const q=$('vq').value.trim().toUpperCase();
+  const rows=VEH.filter(v=>!q||v.v.includes(q)||v.h.includes(q));
+  const id=v=>idm==='vin'?`<span class="vin">${esc(v.v)}</span>`:idm==='hull'?`<span class="only"><span class="hull">${esc(v.h)}</span></span>`:`<span class="vin">${esc(v.v)}</span><span class="hull">${esc(v.h)}</span>`;
+  document.querySelector('#vt tbody').innerHTML=rows.map(v=>`<tr><td data-l="Vehicle">${id(v)}</td><td data-l="Site">${esc(v.s)}</td><td data-l="Mentioned">${esc(v.m)} · Sven</td><td data-l="CBRN unit">${v.nbc===1?'<span class="warn">Overpressure (retrofit)</span><span class="hull">register says STD</span>':esc(NBC[v.nbc])}</td><td class="n" data-l="B1A70 fire supp.">${v.fss}</td><td class="n" data-l="B1A60 overpressure">${v.ovp}</td><td data-l="What was said">${esc(v.say||GROUP)}</td></tr>`).join('')||'<tr><td colspan="7">No vehicle matches that VIN or hull number.</td></tr>';
+}
+[['idBoth','both'],['idVin','vin'],['idHull','hull']].forEach(([i,m])=>$(i).onclick=()=>{idm=m;['idBoth','idVin','idHull'].forEach(j=>$(j).setAttribute('aria-pressed',j===i));vt()});
+$('vq').oninput=vt;
+function route(){
+  const h=location.hash.slice(1);const dk=K.find(k=>SLUG[k]===h);const cm=h.startsWith('compare-')?h.slice(8).toUpperCase().split('').filter(c=>K.includes(c)):null;
+  const isC=!!(cm&&cm.length>1);
+  $('home').hidden=!!(dk||isC);$('detail').hidden=!dk;$('compare').hidden=!isC;$('cbar').hidden=!!(dk||isC);
+  if(dk)detail(dk);else if(isC)compare(cm);else{roV.disconnect();home();bar()}
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+vt();route();
+}
+</script>
+<nav class="tnav" aria-label="Workshop pages"><a href="1-2-tracker-duplicates.html">Next: 1.2 Tracker duplicates →</a></nav>
+<footer class="sp-foot"><span><b>M.B, Snr. Engagement Architect, Dec. 11, 2026</b> · SPREAD AI challenge</span><span>Ironvale Land Systems workshop</span><span style="flex-basis:100%">This page counts anonymous opens and clicks with GoatCounter. No personal data is collected.</span></footer>
+<!--jump-nav--><div id="jp" aria-label="Jump to any workshop page"><button id="jp-tab" type="button" title="Jump to any page">JUMP <b>≡</b></button><div id="jp-pane"><button id="jp-x" type="button" aria-label="Close">×</button><h6>Task 1 · 15 min</h6><a class="cur" href="#" data-top="1">1.1 Stakeholders</a><a href="1-2-tracker-duplicates.html">1.2 Tracker duplicates</a><a href="1-3-open-questions.html">1.3 Open questions</a><h6>Task 2 · 20 min</h6><a href="2-1-data-map.html">2.1 Data map</a><a href="2-2-fleet-overview.html">2.2 Fleet overview</a><h6>Task 3 · 20 min</h6><a href="3-1-solution-architecture.html">3.1 Solution architecture</a><a href="3-2-business-case.html">3.2 Business case</a><h6>Task 4 · 15 min</h6><a href="4-1-pilot-plan.html">4.1 Pilot plan</a><a href="4-2-day1-vs-day90.html">4.2 Day 1 vs day 90</a><a href="4-3-pilot-risks.html">4.3 Pilot risks</a></div></div><style>#jp{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:2147483000;font:14px/1.35 "DIN Pro","DIN 2014",Barlow,Bahnschrift,system-ui,sans-serif;color:#262626}#jp-tab{writing-mode:vertical-rl;transform:rotate(180deg);background:#262626;color:#fff;border:0;border-radius:0 8px 8px 0;padding:12px 6px;cursor:pointer;font:600 12px/1 inherit;letter-spacing:.08em;opacity:.55}#jp-tab:hover,#jp.open #jp-tab{opacity:1}#jp-tab b{color:#fe6f47}#jp-pane{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);width:236px;max-height:92vh;overflow:auto;background:#fff;border:1px solid #d0d2d0;border-left:4px solid #fe6f47;border-radius:0 12px 12px 0;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 12px}#jp.open #jp-pane{display:block}#jp.open #jp-tab{display:none}#jp h6{margin:10px 0 3px;font:700 11px/1.2 inherit;text-transform:uppercase;letter-spacing:.06em;color:#7a7a7a}#jp h6:first-of-type{margin-top:2px}#jp a{display:block;padding:4px 8px;border-radius:6px;color:#262626;text-decoration:none}#jp a:hover{background:#f2f2f0}#jp a.cur{background:#fe6f47;color:#fff;font-weight:700}#jp a.sub{padding-left:22px;font-size:13px;color:#555}#jp a.sub:before{content:"↳ ";color:#fe6f47}#jp-x{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:#7a7a7a}@media print{#jp{display:none}}</style><script>(function(){var j=document.getElementById('jp');document.getElementById('jp-tab').onclick=function(){j.classList.add('open')};document.getElementById('jp-x').onclick=function(){j.classList.remove('open')};j.querySelectorAll('#jp-pane a').forEach(function(a){a.addEventListener('click',function(e){if(a.dataset.top){e.preventDefault();window.scrollTo(0,0)}j.classList.remove('open')})});document.addEventListener('keydown',function(e){if(e.key==='Escape')j.classList.remove('open')});document.addEventListener('click',function(e){if(!j.contains(e.target))j.classList.remove('open')})})();</script><!--/jump-nav-->
+</body>
+</html>
